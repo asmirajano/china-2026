@@ -224,6 +224,34 @@
     border-radius:0 0 14px 14px;padding:12px 10px 4px;background:var(--card2)}
   details.sec>.secbody>h2{display:none}
   details.sec>.secbody>.card{margin-bottom:10px}
+
+  /* ---- поиск ---- */
+  .search{position:relative;margin:0 0 10px}
+  .search input{width:100%;padding:11px 34px 11px 36px;border-radius:13px;
+    border:1px solid var(--line);background:var(--card);color:var(--txt);
+    font:inherit;font-size:.95rem;-webkit-appearance:none}
+  .search input:focus{outline:2px solid var(--acc);outline-offset:1px}
+  .search .sic{position:absolute;left:12px;top:50%;transform:translateY(-50%);
+    color:var(--mut);font-size:.95rem;pointer-events:none}
+  .search .sclr{position:absolute;right:8px;top:50%;transform:translateY(-50%);
+    border:0;background:none;color:var(--mut);font-size:1.1rem;cursor:pointer;
+    padding:4px 8px;display:none}
+  .search.has .sclr{display:block}
+  .sres{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:900;
+    background:var(--card);border:1px solid var(--line);border-radius:13px;
+    box-shadow:0 10px 30px rgba(11,18,32,.14);overflow:hidden;display:none;
+    max-height:60vh;overflow-y:auto}
+  .sres.on{display:block}
+  .sres button{display:block;width:100%;text-align:left;border:0;background:none;
+    padding:11px 14px;cursor:pointer;border-bottom:1px solid var(--line);color:var(--txt);font:inherit}
+  .sres button:last-child{border-bottom:0}
+  .sres button:hover,.sres button:focus{background:var(--card2)}
+  .sres .rs{display:block;font-size:.7rem;font-weight:700;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--acc);margin-bottom:3px}
+  .sres .rt{display:block;font-size:.88rem;color:var(--mut);line-height:1.35}
+  .sres .nores{padding:13px 14px;color:var(--mut);font-size:.9rem}
+  mark{background:var(--hlbg);color:inherit;border-radius:3px;padding:0 2px}
+  mark.cur{background:var(--warn);color:#fff}
 </style>
 </head>
 <body>
@@ -1089,6 +1117,136 @@
         setTimeout(function(){ d.scrollIntoView({behavior:'smooth', block:'start'}); }, 30);
       }
     });
+  });
+})();
+</script>
+<script>
+/* ---------- поиск по разделам ---------- */
+(function(){
+  var secs = Array.prototype.slice.call(document.querySelectorAll('details.sec'));
+  if(!secs.length) return;
+  var nav = document.querySelector('nav');
+  if(!nav) return;
+
+  var box = document.createElement('div');
+  box.className = 'search';
+  box.innerHTML = '<span class="sic">🔍</span>' +
+    '<input type="search" id="q" placeholder="Поиск по плану — рейс, отель, юани…" ' +
+    'autocomplete="off" aria-label="Поиск по плану">' +
+    '<button class="sclr" type="button" aria-label="Очистить">✕</button>' +
+    '<div class="sres" id="sres" role="listbox"></div>';
+  nav.parentNode.insertBefore(box, nav.nextSibling);
+
+  var inp = box.querySelector('input');
+  var res = box.querySelector('.sres');
+  var clr = box.querySelector('.sclr');
+
+  // текст каждого раздела для поиска
+  var idx = secs.map(function(d){
+    var body = d.querySelector('.secbody');
+    var title = d.querySelector('summary').textContent;
+    return {d:d, body:body, title:title, text:(body.textContent||'').replace(/\s+/g,' ')};
+  });
+
+  function unmark(){
+    document.querySelectorAll('mark').forEach(function(m){
+      var p = m.parentNode;
+      p.replaceChild(document.createTextNode(m.textContent), m);
+      p.normalize();
+    });
+  }
+
+  function markIn(el, q){
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode: function(n){
+        if(!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        var t = n.parentNode.tagName;
+        if(t === 'SCRIPT' || t === 'STYLE' || t === 'MARK') return NodeFilter.FILTER_REJECT;
+        return n.nodeValue.toLowerCase().indexOf(q) >= 0
+          ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+    var hits = [], n;
+    while((n = walker.nextNode())) hits.push(n);
+    var first = null;
+    hits.forEach(function(node){
+      var frag = document.createDocumentFragment();
+      var v = node.nodeValue, low = v.toLowerCase(), i = 0, k;
+      while((k = low.indexOf(q, i)) >= 0){
+        if(k > i) frag.appendChild(document.createTextNode(v.slice(i, k)));
+        var m = document.createElement('mark');
+        m.textContent = v.slice(k, k + q.length);
+        frag.appendChild(m);
+        if(!first) first = m;
+        i = k + q.length;
+      }
+      if(i < v.length) frag.appendChild(document.createTextNode(v.slice(i)));
+      node.parentNode.replaceChild(frag, node);
+    });
+    return first;
+  }
+
+  function snippet(text, q){
+    var i = text.toLowerCase().indexOf(q);
+    if(i < 0) return '';
+    var a = Math.max(0, i - 40), b = Math.min(text.length, i + q.length + 60);
+    return (a > 0 ? '…' : '') + text.slice(a, b).trim() + (b < text.length ? '…' : '');
+  }
+
+  function esc(t){
+    return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function open(item, q){
+    unmark();
+    res.classList.remove('on');
+    if(!item.d.open) item.d.open = true;
+    setTimeout(function(){
+      var first = markIn(item.body, q);
+      if(first){
+        first.classList.add('cur');
+        first.scrollIntoView({behavior:'smooth', block:'center'});
+      } else {
+        item.d.scrollIntoView({behavior:'smooth', block:'start'});
+      }
+    }, 120);
+  }
+
+  var hitsNow = [];
+  function run(){
+    var q = inp.value.trim().toLowerCase();
+    box.classList.toggle('has', !!q);
+    if(q.length < 2){ res.classList.remove('on'); res.innerHTML = ''; unmark(); return; }
+    hitsNow = idx.filter(function(it){ return it.text.toLowerCase().indexOf(q) >= 0; });
+    if(!hitsNow.length){
+      res.innerHTML = '<div class="nores">Ничего не нашлось</div>';
+      res.classList.add('on');
+      return;
+    }
+    res.innerHTML = hitsNow.map(function(it, i){
+      var n = it.text.toLowerCase().split(q).length - 1;
+      return '<button type="button" data-i="' + i + '">' +
+        '<span class="rs">' + esc(it.title) + (n > 1 ? ' · ' + n : '') + '</span>' +
+        '<span class="rt">' + esc(snippet(it.text, q)) + '</span></button>';
+    }).join('');
+    res.classList.add('on');
+  }
+
+  inp.addEventListener('input', run);
+  inp.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && hitsNow.length){
+      e.preventDefault();
+      open(hitsNow[0], inp.value.trim().toLowerCase());
+    }
+    if(e.key === 'Escape'){ inp.value = ''; run(); inp.blur(); }
+  });
+  res.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-i]');
+    if(b) open(hitsNow[+b.dataset.i], inp.value.trim().toLowerCase());
+  });
+  clr.addEventListener('click', function(){ inp.value = ''; run(); inp.focus(); });
+  document.addEventListener('click', function(e){
+    if(!box.contains(e.target)) res.classList.remove('on');
   });
 })();
 </script>
