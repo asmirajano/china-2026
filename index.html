@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef2f9">
+<meta name="description" content="План поездки в Yiwu, 6–12 декабря 2026 — исследование для проекта Rözğor">
+<title>Yiwu · исследование Rözğor — 6–12 декабря 2026</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+  /* светлая тема всегда: страницу читают днём на рынке,
+     и площадка артефактов всё равно подставляет белый фон */
+  :root{
+    color-scheme:light;
+    --bg:#eef2f9; --card:#fff; --card2:#f6f8fc; --line:#dde5f0; --txt:#0b1220;
+    --mut:#5b6b89; --acc:#0284c7; --acc2:#7c3aed; --warn:#b45309; --ok:#15803d; --hot:#be123c;
+    --hlbg:rgba(2,132,199,.12); --pad:clamp(12px,4vw,22px);
+  }
+  *{box-sizing:border-box;-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  .wrap{max-width:860px;margin:0 auto;padding:var(--pad)}
+
+  header{background:linear-gradient(135deg,var(--acc2),var(--acc));border-radius:18px;
+    padding:20px;color:#fff;margin-bottom:14px}
+  header h1{font-size:clamp(1.35rem,6.2vw,2.1rem);margin:0 0 4px;letter-spacing:-.02em}
+  header p{margin:0;opacity:.92;font-size:.9rem}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px;margin-top:16px}
+  .kpi{background:rgba(255,255,255,.17);border-radius:11px;padding:9px 8px;text-align:center}
+  .kpi b{display:block;font-size:1.25rem;line-height:1.1}
+  .kpi span{font-size:.62rem;text-transform:uppercase;letter-spacing:.04em;opacity:.9}
+
+  nav{display:flex;gap:8px;overflow-x:auto;margin:0 0 6px;padding:4px 0 8px;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  nav a{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:var(--card);
+    border:1px solid var(--line);color:var(--txt);text-decoration:none;font-size:.82rem;white-space:nowrap}
+
+  h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);margin:26px 0 10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+  .card.p0{padding:0;overflow:hidden}
+  .grid2{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+
+  /* время — подсветка */
+  .tm{background:var(--hlbg);color:var(--acc);font-weight:700;border-radius:6px;
+      padding:1px 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tm.w{background:rgba(251,191,36,.18);color:var(--warn)}
+  .tm.g{background:rgba(74,222,128,.16);color:var(--ok)}
+
+  .tag{display:inline-block;font-size:.66rem;padding:4px 10px;border-radius:999px;
+    background:rgba(56,189,248,.16);color:var(--acc);font-weight:700;letter-spacing:.04em}
+  .tag.v{background:rgba(167,139,250,.16);color:var(--acc2)}
+  .flight{display:flex;align-items:center;gap:8px;margin:12px 0}
+  .pt{flex:1 1 0;min-width:0}
+  .pt .t{font-size:1.45rem;font-weight:800;line-height:1.1;background:var(--hlbg);
+         color:var(--acc);border-radius:8px;padding:2px 8px;display:inline-block;font-variant-numeric:tabular-nums}
+  .pt .c{font-size:.88rem;font-weight:700;margin-top:4px}
+  .pt .s{font-size:.72rem;color:var(--mut)}
+  .pt.r{text-align:right}
+  .arrow{flex:0 0 auto;color:var(--mut);font-size:.68rem;text-align:center;white-space:nowrap}
+  .arrow div{border-top:1px dashed var(--line);width:clamp(26px,9vw,60px);margin:5px auto 0}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0;font-size:.86rem}
+  dt{color:var(--mut)} dd{margin:0;word-break:break-word}
+
+  /* лента маршрута */
+  .strip{display:flex;align-items:stretch;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+  .strip::-webkit-scrollbar{display:none}
+  .st{flex:0 0 auto;background:var(--card2);border:1px solid var(--line);border-radius:12px;
+      padding:9px 12px;text-align:center;min-width:92px}
+  .st b{display:block;font-size:.92rem}
+  .st .sti{display:block;font-size:1.05rem;line-height:1.2;margin-bottom:2px}
+  .st span{font-size:.68rem;color:var(--mut)}
+  .st.hot{border-color:var(--hot);background:rgba(251,113,133,.1)}
+  .st.hot b{color:var(--hot)}
+  .lk{flex:0 0 auto;align-self:center;font-size:.66rem;font-weight:700;white-space:nowrap;
+      padding:3px 7px;border-radius:999px}
+  .lk.air{background:rgba(56,189,248,.16);color:var(--acc)}
+  .lk.air2{background:rgba(167,139,250,.16);color:var(--acc2)}
+  .lk.rail{background:rgba(34,197,94,.16);color:var(--ok)}
+  .lk.road{background:rgba(251,191,36,.18);color:var(--warn)}
+
+  h3.sub{font-size:.88rem;margin:18px 0 8px;color:var(--txt);
+    padding-top:14px;border-top:1px solid var(--line)}
+  h3.sub.first{margin-top:0;padding-top:0;border-top:0}
+
+  /* сворачиваемый блок */
+  details.fold summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;
+    font-size:.9rem;color:var(--mut);outline:none}
+  details.fold summary::-webkit-details-marker{display:none}
+  details.fold summary b{color:var(--txt)}
+  details.fold summary::after{content:"▾";margin-left:auto;font-size:1rem;color:var(--acc);
+    transition:transform .15s}
+  details.fold[open] summary::after{transform:rotate(180deg)}
+  details.fold summary:focus-visible{text-decoration:underline}
+  details.fold .sub:first-of-type{margin-top:14px}
+
+  /* разговорник */
+  .phr{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
+  .phr>div{background:var(--card2);border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;position:relative}
+  .phr span{display:block;font-size:.95rem;color:var(--mut);line-height:1.35;padding-right:30px}
+  .phr b{display:block;font-size:1.3rem;font-weight:600;margin:6px 0 4px;
+    line-height:1.45;word-break:keep-all}
+  .phr i{font-style:normal;font-size:1.08rem;color:var(--acc);line-height:1.4;display:block}
+  .say{position:absolute;top:7px;right:7px;width:28px;height:28px;border-radius:9px;
+    border:1px solid var(--line);background:var(--card);color:var(--acc);
+    font-size:.86rem;line-height:1;cursor:pointer;padding:0;display:flex;
+    align-items:center;justify-content:center}
+  .say:hover{border-color:var(--acc)}
+  .say.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  @media print{.say{display:none}}
+
+  /* подсказки по терминам */
+  .gl{border-bottom:1px dashed var(--mut);cursor:help;position:relative;outline:none}
+  .gl::after{
+    content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 8px);z-index:900;
+    width:max-content;max-width:min(260px,72vw);background:#0f172a;color:#fff;
+    font-size:.76rem;font-weight:400;line-height:1.4;text-align:left;
+    padding:8px 10px;border-radius:9px;box-shadow:0 6px 20px rgba(0,0,0,.35);
+    opacity:0;visibility:hidden;transition:opacity .13s;pointer-events:none}
+  .gl::before{
+    content:"";position:absolute;left:12px;bottom:calc(100% + 3px);z-index:901;
+    border:5px solid transparent;border-top-color:#0f172a;
+    opacity:0;visibility:hidden;transition:opacity .13s;pointer-events:none}
+  .gl:hover::after,.gl:focus::after,.gl:hover::before,.gl:focus::before{opacity:1;visibility:visible}
+  .gl.r::after{left:auto;right:0}
+  .gl.r::before{left:auto;right:12px}
+  @media print{.gl::after,.gl::before{display:none}}
+
+  /* строка пунктуальности */
+  .psline{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:12px 14px;margin:-2px 0 12px;font-size:.84rem;color:var(--mut);line-height:1.55}
+  .psline b{color:var(--txt)}
+
+  /* погода */
+  .wx{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+  .wxd{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}
+  .wxd .dd{font-size:.68rem;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+  .wxd .ic{font-size:1.5rem;line-height:1.3}
+  .wxd .tt{font-size:1rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .wxd .tt i{font-style:normal;color:var(--mut);font-weight:600;font-size:.85rem}
+  .wxd .ds{font-size:.66rem;color:var(--mut);margin-top:3px;line-height:1.3}
+  .wxd .ct{font-size:.64rem;font-weight:700;color:var(--acc);margin-top:4px}
+  .wxd.rain{border-color:var(--acc);background:rgba(56,189,248,.07)}
+  .wxload{color:var(--mut);font-size:.85rem;padding:8px 2px}
+
+  /* карта */
+  #map{height:min(58vh,380px);width:100%;background:var(--card2)}
+  #map.noTiles{background:
+    repeating-linear-gradient(0deg,transparent 0 39px,rgba(148,163,184,.16) 39px 40px),
+    repeating-linear-gradient(90deg,transparent 0 39px,rgba(148,163,184,.16) 39px 40px),
+    #dbeafe}
+  @media(max-width:520px){ #map{height:min(52vh,320px)} }
+  .lbl{background:rgba(15,23,42,.82);color:#fff;border:0;border-radius:6px;padding:2px 7px;
+       font-size:11px;font-weight:700;white-space:nowrap;box-shadow:none}
+  .lbl::before{display:none}
+  .lbl.big{font-size:13px;background:#fb7185}
+  .mapbar{display:flex;gap:8px;padding:10px;overflow-x:auto;border-top:1px solid var(--line);scrollbar-width:none}
+  .mapbar::-webkit-scrollbar{display:none}
+  .mapbar button{flex:0 0 auto;font:inherit;font-size:.78rem;padding:7px 13px;border-radius:999px;
+    border:1px solid var(--line);background:var(--card2);color:var(--txt);cursor:pointer}
+  .mapbar button:active{background:var(--acc);color:#fff}
+  .leaflet-container{font:inherit}
+  .pin{font-size:.8rem;line-height:1.35}
+  .pin b{font-size:.92rem}
+  .maplegend{display:flex;flex-wrap:wrap;gap:8px 16px;padding:0 14px 14px;font-size:.76rem;color:var(--mut)}
+  .maplegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+
+  /* таймлайн */
+  .ev{display:grid;grid-template-columns:52px 1fr;gap:11px;padding:0 0 16px;position:relative}
+  .ev::before{content:"";position:absolute;left:60px;top:28px;bottom:0;width:2px;background:var(--line)}
+  .ev:last-child::before{display:none}
+  .date{text-align:center;padding-top:2px}
+  .date .d{font-size:1.5rem;font-weight:800;line-height:1}
+  .date .m{font-size:.62rem;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+  .body{background:var(--card2);border:1px solid var(--line);border-radius:13px;padding:13px 14px;min-width:0;position:relative}
+  .ticon{position:absolute;top:10px;right:12px;font-size:1.05rem;letter-spacing:2px;opacity:.85;line-height:1}
+  .body h3{padding-right:62px}
+  .body h3{margin:0 0 6px;font-size:.98rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pill{font-size:.62rem;font-weight:700;padding:3px 8px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase}
+  .p-air{background:rgba(56,189,248,.16);color:var(--acc)}
+  .p-rail{background:rgba(167,139,250,.16);color:var(--acc2)}
+  .p-work{background:rgba(74,222,128,.15);color:var(--ok)}
+  .p-buf{background:rgba(251,191,36,.15);color:var(--warn)}
+  .body ul{margin:8px 0 0;padding-left:18px;font-size:.86rem;color:var(--mut)}
+  .body ul li{margin:4px 0}
+  .body ul li b{color:var(--txt);font-weight:600}
+  .when{font-size:.78rem;color:var(--mut);display:flex;flex-wrap:wrap;gap:6px}
+
+  table{width:100%;border-collapse:collapse;font-size:.84rem}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--mut);font-weight:600;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+  tr:last-child td{border:0}
+  .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+  ul.chk{list-style:none;padding:0;margin:0;font-size:.88rem}
+  ul.chk li{padding:9px 0 9px 28px;border-bottom:1px solid var(--line);position:relative}
+  ul.chk li:last-child{border:0}
+  ul.chk li::before{content:"☐";position:absolute;left:3px;color:var(--mut)}
+  ul.chk li.done{color:var(--mut)}
+  ul.chk li.done::before{content:"☑";color:var(--ok)}
+  .alert{border-left:3px solid var(--warn);padding:2px 0 2px 12px}
+  .note{font-size:.81rem;color:var(--mut);margin:10px 0 0}
+  .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+  .mini div{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px}
+  .mini b{display:block;font-size:.93rem} .mini span{font-size:.76rem;color:var(--mut)}
+  footer{color:var(--mut);font-size:.74rem;text-align:center;margin:28px 0 10px}
+  @media print{body{background:#fff}nav,.mapbar{display:none}.card,.ev{break-inside:avoid}}
+
+  /* ---- разделы-аккордеон ---- */
+  details.sec{margin:0 0 10px}
+  details.sec>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;
+    padding:13px 15px;background:var(--card);border:1px solid var(--line);border-radius:14px;
+    font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
+  details.sec>summary::-webkit-details-marker{display:none}
+  details.sec>summary::after{content:"▾";margin-left:auto;font-size:1.05rem;color:var(--acc);
+    transition:transform .18s;text-transform:none}
+  details.sec[open]>summary::after{transform:rotate(180deg)}
+  details.sec[open]>summary{border-bottom-left-radius:0;border-bottom-right-radius:0;
+    border-bottom-color:transparent}
+  details.sec>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  details.sec>.secbody{border:1px solid var(--line);border-top:none;
+    border-radius:0 0 14px 14px;padding:12px 10px 4px;background:var(--card2)}
+  details.sec>.secbody>h2{display:none}
+  details.sec>.secbody>.card{margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Yiwu · исследование Rözğor</h1>
+  <p>Команда из 3 человек · 6 – 12 декабря 2026 · <b>без закупок</b></p>
+  <div class="kpis">
+    <div class="kpi"><b>7</b><span>дней</span></div>
+    <div class="kpi"><b>3</b><span>города</span></div>
+    <div class="kpi"><b>3½</b><span>дня на рынке</span></div>
+    <div class="kpi"><b>5</b><span>товарных групп</span></div>
+  </div>
+</header>
+
+<nav>
+  <a href="#map">Маршрут</a>
+  <a href="#flights">Перелёты</a>
+  <a href="#plan">План по дням</a>
+  <a href="#goals">Что выясняем</a>
+  <a href="#yiwu">Про Yiwu</a>
+  <a href="#phr">Фразы</a>
+  <a href="#money">Оплата и связь</a>
+  <a href="#todo">Чек-лист</a>
+  <a href="#weather">Погода</a>
+  <a href="#ref">Справка</a>
+</nav>
+
+<!-- ================= КАРТА ================= -->
+<h2 id="map-sec">Маршрут</h2>
+<div class="card">
+  <div class="strip">
+    <div class="st"><span class="sti">✈️</span><b>Tashkent</b><span>6 дек · вылет</span></div>
+    <div class="lk air">✈ 6ч10</div>
+    <div class="st"><span class="sti">🛬</span><b>Hangzhou</b><span>6 дек · транзит</span></div>
+    <div class="lk road">🚗 ~2ч</div>
+    <div class="st hot"><span class="sti">🛍</span><b>Yiwu</b><span>6–10 дек · рынок</span></div>
+    <div class="lk rail">🚄 1ч30</div>
+    <div class="st"><span class="sti">🏙</span><b>Shanghai</b><span>10–12 дек</span></div>
+    <div class="lk air2">✈ 8ч05</div>
+    <div class="st"><span class="sti">🏠</span><b>Tashkent</b><span>12 дек · прилёт</span></div>
+  </div>
+</div>
+
+<div class="card p0">
+  <div id="map"></div>
+  <div class="mapbar">
+    <button data-v="all">Весь маршрут</button>
+    <button data-v="china">Китайская часть</button>
+    <button data-v="yiwu">Yiwu</button>
+    <button data-v="pvg">Pudong (PVG)</button>
+  </div>
+  <div class="maplegend">
+    <span><i style="background:#38bdf8"></i>Перелёт туда · 6 дек</span>
+    <span><i style="background:#a78bfa"></i>Перелёт обратно · 12 дек</span>
+    <span><i style="background:#fbbf24"></i>Трансфер на машине · 6 дек</span>
+    <span><i style="background:#22c55e"></i>Скоростной поезд · 10 дек</span>
+    <span><i style="background:#fb7185"></i>Главная точка — Yiwu</span>
+  </div>
+  <p class="note" id="mapnote" style="padding:0 14px 14px;margin:0"></p>
+</div>
+
+<!-- ================= ПЕРЕЛЁТЫ ================= -->
+<h2 id="flights">Перелёты</h2>
+<div class="grid2">
+
+  <div class="card">
+    <span class="tag">ТУДА · HY503 · Uzbekistan Airways</span>
+    <div class="flight">
+      <div class="pt"><div class="t">12:50</div><div class="c">TAS</div><div class="s">Tashkent · Т2</div></div>
+      <div class="arrow">6 ч 10 м<div></div></div>
+      <div class="pt r"><div class="t">22:00</div><div class="c">HGH</div><div class="s">Hangzhou · Т4</div></div>
+    </div>
+    <dl>
+      <dt>Дата</dt><dd>вс, 6 декабря 2026</dd>
+      <dt>В аэропорту</dt><dd><span class="tm w">к 10:50</span></dd>
+      <dt>Регистрация до</dt><dd><span class="tm">11:50</span> (закрывается за <span class="tm">1 ч</span>)</dd>
+      <dt>Выход на посадку</dt><dd>закрывается за <span class="tm">20 мин</span></dd>
+      <dt>Класс</dt><dd><span class="gl" tabindex="0" data-tip="Самый дешёвый тариф Uzbekistan Airways. Без багажа, без обмена и возврата, места — за доплату.">эконом LITE</span>
+        (<span class="gl" tabindex="0" data-tip="Буква бронирования. Указывает, по какому тарифу продано место внутри эконом-класса — на комфорт в салоне не влияет.">R</span>)
+        · <span class="gl" tabindex="0" data-tip="Деньги за билет не вернут даже при отказе от полёта. Обычно возвращают только часть сборов.">без возврата</span></dd>
+      <dt>Багаж</dt><dd class="alert"><b>0 мест багажа</b><br>только ручная кладь 1 × 8 кг</dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <span class="tag v">ОБРАТНО · MU6037 · China Eastern</span>
+    <div class="flight">
+      <div class="pt"><div class="t">13:25</div><div class="c">PVG</div><div class="s">Pudong · Т1</div></div>
+      <div class="arrow">8 ч 05 м<div></div></div>
+      <div class="pt r"><div class="t">18:30</div><div class="c">TAS</div><div class="s">Tashkent · Т2</div></div>
+    </div>
+    <dl>
+      <dt>Дата</dt><dd>сб, 12 декабря 2026</dd>
+      <dt>В аэропорту</dt><dd><span class="tm w">к 11:00</span></dd>
+      <dt>Регистрация до</dt><dd><span class="tm">12:35</span> (закрывается за <span class="tm">50 мин</span>)</dd>
+      <dt>Самолёт</dt><dd>Airbus A330-300 · Wi-Fi, горячее питание</dd>
+      <dt>Багаж</dt><dd>1 × 23 кг в багаж · 1 × 8 кг ручная кладь</dd>
+      <dt>Обмен / возврат</dt><dd>обмен 45 $ · возврат 75 $ · <span class="gl" tabindex="0" data-tip="Билет нельзя передать другой авиакомпании или другому человеку. Менять можно только на рейсы того же перевозчика.">без переоформления</span></dd>
+    </dl>
+  </div>
+
+</div>
+
+<div class="psline">
+  <b>Пунктуальность:</b> HY503 — <b>≈65 %</b> рейсов вовремя, средняя задержка <span class="tm">≈30 мин</span> ·
+  MU6037 — <b>≈50 %</b>, <span class="tm">≈20 мин</span>.
+  Среднее по агрегаторам, явные выбросы отброшены; официальной статистики нет.
+  Час опоздания HY503 сдвигает приезд в Yiwu на <span class="tm w">≈02:00</span> — дайте водителю номер рейса.
+</div>
+
+<!-- ================= ПЛАН ПО ДНЯМ ================= -->
+<h2 id="plan">План по дням</h2>
+<div class="card">
+
+  <div class="ev">
+    <div class="date"><div class="d">6</div><div class="m">вс</div></div>
+    <div class="body">
+      <span class="ticon" title="Перелёт и трансфер на машине">✈️🚗</span>
+      <h3>Tashkent → Hangzhou → Yiwu <span class="pill p-air">Перелёт</span> <span class="pill p-buf">Трансфер</span></h3>
+      <div class="when"><span class="tm w">10:50</span> в аэропорту · вылет <span class="tm">12:50</span> · посадка <span class="tm">22:00</span> · в Yiwu ≈ <span class="tm">01:00</span></div>
+      <ul>
+        <li><b>Только ручная кладь</b> — на ленте получать нечего, из терминала выходим быстро</li>
+        <li>Паспортный контроль и <span class="gl" tabindex="0" data-tip="Снятие отпечатков пальцев на границе. Обязательная процедура для иностранцев при въезде в Китай.">дактилоскопия</span> в HGH Т4: заложите <span class="tm">45–60 мин</span></li>
+        <li><b>В Hangzhou не ночуем</b> — сразу едем в Yiwu. <b>Трансфер бронировать заранее</b>:
+            ~130 км, <span class="tm">1 ч 40 м – 2 ч</span> по трассе, микроавтобус на троих с багажом</li>
+        <li>Поезда в это время уже не ходят — последние <span class="gl" tabindex="0" data-tip="Самый быстрый класс китайских поездов — высокоскоростные, до 350 км/ч. Буква G стоит в начале номера рейса.">G-поезда</span> до Yiwu уходят около <span class="tm">21:00</span>,
+            рассчитывать на них нельзя</li>
+        <li>Отель в Yiwu предупредить о позднем заезде (<span class="tm">после 01:00</span>)</li>
+        <li>eSIM включить и Alipay проверить сразу в терминале, до посадки в машину</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="ev">
+    <div class="date"><div class="d">7</div><div class="m">пн</div></div>
+    <div class="body">
+      <h3>Futian · общая картина рынка <span class="pill p-work">Исследование</span></h3>
+      <div class="when"><span class="tm g">09:00 – 17:00</span> · Районы 1 и 2 · обзорный проход</div>
+      <ul>
+        <li>Задача дня — <b>масштаб и структура</b>, а не отдельные товары: как рынок сам делит ассортимент по районам и этажам</li>
+        <li>Сопоставить деление Futian с товарными группами Rözğor:
+            посуда для готовки · сервировка · стекло · кухонный текстиль · мелкая техника</li>
+        <li>Зафиксировать, <b>где физически находится каждая наша группа</b> — район, этаж, диапазон павильонов</li>
+        <li>Фотографировать указатели и схемы этажей: это основа карты для следующих дней</li>
+        <li>Вечером — короткая сверка втроём: что из групп Rözğor на рынке представлено слабо</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="ev">
+    <div class="date"><div class="d">8</div><div class="m">вт</div></div>
+    <div class="body">
+      <h3>Посуда для готовки и сервировка <span class="pill p-work">Исследование</span></h3>
+      <div class="when"><span class="tm g">09:00 – 17:00</span> · Районы 3 и 4</div>
+      <ul>
+        <li><b>Серии и наборы.</b> Есть ли у производителей сквозные серии (кастрюли + чайник + турка в одной линии),
+            как у Korkmaz Steama, или каждый артикул сам по себе</li>
+        <li><b>Состав наборов<span class="gl" tabindex="0" data-tip="Из каких предметов собран набор и в каком количестве. Если те же предметы продаются поштучно, можно продавать и набор, и замену к нему."> (BOM)</span>.</b> Из скольких предметов собирают наборы, продаются ли те же предметы поштучно —
+            это прямо влияет на нашу модель «товар + состав + <span class="gl r" tabindex="0" data-tip="Конкретная продаваемая позиция: товар в определённом цвете, размере или объёме. У каждой свой штрихкод и свой остаток на складе.">SKU</span>»</li>
+        <li><b>Кодировка.</b> Как устроены артикулы: единый корень с суффиксом на цвет и размер или произвольные номера</li>
+        <li><b>Ценовые уровни.</b> Три-четыре типичные точки цены по каждой группе — для калькулятора стартового ассортимента</li>
+        <li><b>Наборы «на 6 / 12 персон»</b> — есть ли такое деление и как оно называется у производителя</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="ev">
+    <div class="date"><div class="d">9</div><div class="m">ср</div></div>
+    <div class="body">
+      <h3>Текстиль, мелкая техника, упаковка <span class="pill p-work">Исследование</span></h3>
+      <div class="when"><span class="tm g">09:00 – 17:00</span> · Район 5 и профильные рынки</div>
+      <ul>
+        <li><b>Район 5</b> — импорт, постельное, автотовары · <b>рынок Huangyuan</b> — текстиль и одежда</li>
+        <li><b>Кухонный текстиль:</b> размеры, состав, как формируют комплекты</li>
+        <li><b>Мелкая техника:</b> электрочайники, тостеры — какие напряжение, вилка, сертификация, гарантия;
+            что из этого вообще применимо в Узбекистане</li>
+        <li><b>Упаковка и подача.</b> Как выглядит коробка, есть ли подарочный вид, место под наш бренд —
+            напрямую влияет на выкладку в магазине</li>
+        <li><b>Наборы «для <span class="gl" tabindex="0" data-tip="Сеп (çeyiz) — приданое. Набор посуды, текстиля и техники, который собирают к свадьбе. Отдельная товарная категория у турецких брендов.">сепа</span>».</b> Выделяют ли такие комплекты отдельно и из чего их собирают —
+            ключевой вопрос для нашей подборки</li>
+        <li>Во второй половине дня — разговор с <b>экспедитором</b>: только сбор информации,
+            сроки и порядок цен на доставку в Tashkent, без обязательств</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="ev">
+    <div class="date"><div class="d">10</div><div class="m">чт</div></div>
+    <div class="body">
+      <span class="ticon" title="Скоростной поезд">🚄</span>
+      <h3>Добор данных · Yiwu → Shanghai <span class="pill p-rail">Поезд 1 ч 30 м</span></h3>
+      <div class="when">утро на рынке · поезд после обеда</div>
+      <ul>
+        <li>Утро — <b>закрыть пробелы</b>: вернуться туда, где не хватило фото, размеров или названий серий</li>
+        <li>Собрать <b>каталоги и прайс-листы</b> там, где дают: это лучший материал для структуры каталога</li>
+        <li>Контакты брать для продолжения переписки, <b>никаких заказов и предоплат</b> — в этой поездке мы не закупаемся</li>
+        <li>Поезд Yiwu → <b>Shanghai Hongqiao</b>, ~110 ¥, далее метро линия 2</li>
+        <li>Отель ближе к Hongqiao или к Pudong, чтобы сократить утро субботы</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="ev">
+    <div class="date"><div class="d">11</div><div class="m">пт</div></div>
+    <div class="body">
+      <h3>Shanghai · розница и сведение выводов <span class="pill p-buf">Анализ</span></h3>
+      <div class="when">свободный день</div>
+      <ul>
+        <li><b>Смотрим розницу, а не рынок.</b> Магазины посуды и товаров для дома в торговых центрах:
+            как делят категории на полке, как подают наборы, как выделяют премиум</li>
+        <li>Фотографировать <b>выкладку, ценники и навигацию по залу</b> — материал для плана нашего магазина</li>
+        <li>Сесть втроём и <b>свести всё в один документ</b>: по каждой товарной группе — что нашли,
+            какие серии, какие ценовые уровни, что не представлено</li>
+        <li>Сформулировать <b>выводы для Rözğor</b>: какие группы берём на старт, какие вопросы остались открытыми</li>
+        <li>Свободное время: the Bund, Nanjing Road, Yuyuan Garden</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="ev">
+    <div class="date"><div class="d">12</div><div class="m">сб</div></div>
+    <div class="body">
+      <span class="ticon" title="Метро и перелёт">🚇✈️</span>
+      <h3>Shanghai → Tashkent <span class="pill p-air">Перелёт</span></h3>
+      <div class="when">выезд <span class="tm w">09:30</span> · в PVG Т1 <span class="tm w">11:00</span> · вылет <span class="tm">13:25</span> · прилёт <span class="tm">18:30</span></div>
+      <ul>
+        <li>Метро линия 2 до Pudong из центра — <span class="tm">60–75 мин</span>, выезжать с запасом</li>
+        <li>Регистрация закрывается в <span class="tm">12:35</span>, посадка — в <span class="tm">13:05</span></li>
+        <li>Каталоги, визитки и записи — в ручную кладь. <b>Фото и заметки продублировать в облако</b> ещё до вылета</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<!-- ================= ЧТО ВЫЯСНЯЕМ ================= -->
+<h2 id="goals">Что выясняем</h2>
+<div class="card">
+  <p class="note" style="margin:0 0 12px">Цель поездки — <b>исследование для проекта Rözğor</b>: как устроен ассортимент
+  в наших товарных группах. Закупок в этой поездке нет.</p>
+  <div class="mini">
+    <div><b>Структура ассортимента</b><span>Как рынок делит группы и категории, совпадает ли это с нашим деревом каталога</span></div>
+    <div><b><span class="gl" tabindex="0" data-tip="Серия — линия товаров одного дизайна и материала, живёт годами (кастрюли, чайник, турка в одном стиле). В отличие от временной коллекции.">Серии</span> и наборы</b><span>Есть ли сквозные серии, из чего собирают наборы, продаются ли предметы поштучно</span></div>
+    <div><b><span class="gl" tabindex="0" data-tip="Код товара у производителя. Удобно, когда у него единый корень, а цвет и размер отличаются только суффиксом — тогда видно, что это варианты одного товара.">Артикулы</span></b><span>Единый корень кода с суффиксом на цвет и размер — или произвольная нумерация</span></div>
+    <div><b>Ценовые уровни</b><span>Типичные точки цены по каждой группе — вход в калькулятор стартового ассортимента</span></div>
+    <div><b><span class="gl" tabindex="0" data-tip="Сеп (çeyiz) — приданое. Набор посуды, текстиля и техники к свадьбе; у Karaca и Korkmaz это отдельные категории и подборки.">Сеп</span> и подарок</b><span>Как собирают комплекты для сепа и что считается подарочной подачей</span></div>
+    <div><b>Логистика</b><span>Сроки и порядок цен на доставку в Tashkent — справочно, без обязательств</span></div>
+    <div><b>Техника</b><span>Напряжение, вилка, сертификация, гарантия — применимость в Узбекистане</span></div>
+    <div><b>Розница</b><span>Выкладка и навигация в магазинах Shanghai — материал для плана нашего зала</span></div>
+  </div>
+  <p class="note alert"><b>Что везём обратно:</b> фотографии с привязкой к павильонам, каталоги и прайс-листы,
+  контакты для переписки и один сведённый документ по товарным группам. <b>Не везём</b> заказы,
+  предоплаты и подписанные договорённости.</p>
+</div>
+
+<!-- ================= ПРО ИУ ================= -->
+<h2 id="yiwu">Yiwu коротко</h2>
+<div class="card">
+  <div class="mini">
+    <div><b><span class="gl" tabindex="0" data-tip="Yiwu International Trade City — главный оптовый комплекс Yiwu из пяти районов. Товары сгруппированы по категориям, цены оптовые.">Рынок Futian</span></b><span>5 районов, 75 000+ павильонов — крупнейший рынок мелкого опта в мире</span></div>
+    <div><b>Часы работы</b><span><span class="tm g">09:00–17:00</span> ежедневно; после <span class="tm g">16:30</span> многие закрываются</span></div>
+    <div><b>Передвижение</b><span>Районы огромные — закладывайте по полдня на каждый, удобная обувь обязательна</span></div>
+    <div><b>Оплата</b><span>Alipay / WeChat Pay везде; немного наличных на такси</span></div>
+    <div><b>Язык</b><span>Во многих павильонах говорят по-английски или по-русски; остальное — переводчик в телефоне</span></div>
+    <div><b>Доставка</b><span>Экспедиторы консолидируют груз в Tashkent: ж/д <span class="tm g">20–25 дней</span> или фурой — спрашиваем справочно</span></div>
+  </div>
+  <p class="note alert"><b>Рабочий ритм:</b> 7 декабря — общая картина, 8–9 — разбор по товарным группам,
+  10 утром — добор данных. Цены на один и тот же товар в Futian расходятся в разы, поэтому фиксируем
+  <b>диапазон по нескольким павильонам</b>, а не цену одного продавца.</p>
+  <p class="note"><b>Как отвечать на «сколько берёте».</b> Говорите прямо: изучаем рынок под запуск розницы
+  в Узбекистане, заказ будет позже. Контакт и каталог дают охотнее, чем при торге без намерения купить.</p>
+</div>
+
+<!-- ================= ФРАЗЫ ================= -->
+<h2 id="phr">Фразы для рынка</h2>
+<details class="card fold">
+  <summary><b>Разговорник</b> — 29 фраз: о проекте, про товар, цена и контакты, бытовое</summary>
+
+  <p class="note" style="margin:12px 0 4px"><b>Как этим пользоваться.</b> Произношение в Futian мало кто
+  разберёт с непривычки — проще <b>показать строку на экране</b>. Иероглифы тут и нужны в первую очередь
+  для этого. Под ними пиньинь: знаки над гласными — тоны, от них смысл слова и зависит.
+  Кнопка <b>🔊</b> в углу карточки произносит фразу вслух — послушайте заранее, чтобы попробовать повторить.</p>
+  <p class="note" id="phrnote" style="margin-top:6px">Озвучка идёт голосом вашего устройства, без интернета.</p>
+
+  <h3 class="sub">Объяснить, кто мы и зачем</h3>
+  <div class="phr">
+    <div><span>Здравствуйте</span><b>你好</b><i>Nǐ hǎo</i></div>
+    <div><span>Мы из Узбекистана</span><b>我们来自乌兹别克斯坦</b><i>Wǒmen láizì Wūzībiékèsītǎn</i></div>
+    <div><span>Мы изучаем рынок, сегодня не покупаем</span><b>我们在做市场调研，今天不下单</b><i>Wǒmen zài zuò shìchǎng diàoyán, jīntiān bú xiàdān</i></div>
+    <div><span>Заказ планируем позже</span><b>以后会下订单</b><i>Yǐhòu huì xià dìngdān</i></div>
+    <div><span>Можно сфотографировать?</span><b>可以拍照吗？</b><i>Kěyǐ pāizhào ma?</i></div>
+    <div><span>Спасибо · Извините</span><b>谢谢 · 不好意思</b><i>Xièxie · Bù hǎoyìsi</i></div>
+  </div>
+
+  <h3 class="sub">Про товар</h3>
+  <div class="phr">
+    <div><span>Сколько предметов в наборе?</span><b>这套有几件？</b><i>Zhè tào yǒu jǐ jiàn?</i></div>
+    <div><span>Продаёте поштучно?</span><b>可以单个买吗？</b><i>Kěyǐ dāngè mǎi ma?</i></div>
+    <div><span>Это одна серия?</span><b>这是同一个系列吗？</b><i>Zhè shì tóng yí gè xìliè ma?</i></div>
+    <div><span>Какие ещё цвета есть?</span><b>还有什么颜色？</b><i>Hái yǒu shénme yánsè?</i></div>
+    <div><span>Какой материал?</span><b>什么材质？</b><i>Shénme cáizhì?</i></div>
+    <div><span>Артикул / номер модели?</span><b>货号是多少？</b><i>Huòhào shì duōshao?</i></div>
+    <div><span>Минимальная партия?</span><b>最小起订量是多少？</b><i>Zuìxiǎo qǐdìngliàng shì duōshao?</i></div>
+    <div><span>Срок изготовления?</span><b>生产周期多久？</b><i>Shēngchǎn zhōuqī duōjiǔ?</i></div>
+    <div><span>Размер коробки и сколько внутри?</span><b>一箱多大，装多少？</b><i>Yì xiāng duō dà, zhuāng duōshao?</i></div>
+  </div>
+
+  <h3 class="sub">Цена и контакты</h3>
+  <div class="phr">
+    <div><span>Сколько стоит?</span><b>多少钱？</b><i>Duōshao qián?</i></div>
+    <div><span>Это цена за штуку или за набор?</span><b>这是单价还是一套的价格？</b><i>Zhè shì dānjià háishi yí tào de jiàgé?</i></div>
+    <div><span>Напишите цену, пожалуйста</span><b>请写下价格</b><i>Qǐng xiěxià jiàgé</i></div>
+    <div><span>Есть каталог или прайс?</span><b>有目录或者价格表吗？</b><i>Yǒu mùlù huòzhě jiàgébiǎo ma?</i></div>
+    <div><span>Можно каталог в PDF?</span><b>可以发PDF目录吗？</b><i>Kěyǐ fā PDF mùlù ma?</i></div>
+    <div><span>Добавимся в WeChat?</span><b>加个微信好吗？</b><i>Jiā gè Wēixìn hǎo ma?</i></div>
+    <div><span>Вот моя визитка</span><b>这是我的名片</b><i>Zhè shì wǒ de míngpiàn</i></div>
+    <div><span>Отправляете в Узбекистан?</span><b>能发货到乌兹别克斯坦吗？</b><i>Néng fāhuò dào Wūzībiékèsītǎn ma?</i></div>
+  </div>
+
+  <h3 class="sub">Бытовое</h3>
+  <div class="phr">
+    <div><span>Где туалет?</span><b>洗手间在哪里？</b><i>Xǐshǒujiān zài nǎlǐ?</i></div>
+    <div><span>Отвезите по этому адресу</span><b>请送我到这个地址</b><i>Qǐng sòng wǒ dào zhège dìzhǐ</i></div>
+    <div><span>Я не говорю по-китайски</span><b>我不会说中文</b><i>Wǒ bú huì shuō Zhōngwén</i></div>
+    <div><span>Вы говорите по-английски?</span><b>你会说英语吗？</b><i>Nǐ huì shuō Yīngyǔ ma?</i></div>
+    <div><span>Счёт, пожалуйста</span><b>买单</b><i>Mǎidān</i></div>
+    <div><span>Не острое, пожалуйста</span><b>不要辣</b><i>Bú yào là</i></div>
+  </div>
+
+  <p class="note alert"><b>Что работает лучше слов.</b> Калькулятор в телефоне для цифр — это универсальный
+  язык рынка, им пользуются все. Фото нужного товара показать быстрее, чем описать. И держите наготове
+  <b>перевод камерой в Alipay</b>: наводите на ценник или вывеску, и получаете текст на русском.</p>
+</details>
+
+<!-- ================= ОПЛАТА И СВЯЗЬ ================= -->
+<h2 id="money">Оплата, связь и карты</h2>
+
+<div class="card">
+  <span class="tag">1 · Alipay и WeChat Pay</span>
+  <p class="note" style="margin-top:8px">В Китае это основной способ оплаты. Наличные принимают неохотно,
+  терминалов для иностранных карт почти нет. <b>Настроить до вылета</b> — в Китае может не пройти SMS-подтверждение.</p>
+  <div class="mini" style="margin-top:12px">
+    <div><b>Alipay (支付宝)</b><span>Главный вариант. Регистрация по номеру телефона, затем Me → Bank Cards → привязать Visa/Mastercard. Паспорт для верификации.</span></div>
+    <div><b>WeChat Pay (微信支付)</b><span>Второй по распространённости. Привязка карты в Wallet. Иногда требует, чтобы аккаунту было больше полугода.</span></div>
+    <div><b>Комиссия</b><span>Платежи до <span class="tm g">200 ¥</span> — без комиссии, свыше — примерно <span class="tm g">3 %</span>. <b>Только для иностранной карты</b> — см. уточнение ниже.</span></div>
+    <div><b>Что ещё внутри</b><span>Didi (такси), метро, перевод меню и вывесок камерой, покупка ж/д билетов.</span></div>
+    <div><b>Проверить заранее</b><span>Сделайте тестовый платёж дома, пока карта и SMS работают штатно.</span></div>
+  </div>
+
+  <h3 class="sub">Лимиты на иностранную карту</h3>
+  <div class="tw">
+  <table>
+    <thead><tr><th>Уровень</th><th>Alipay</th><th>WeChat Pay</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>Без верификации</b><br><span style="color:var(--mut)">карта привязана, паспорт не загружен</span></td>
+        <td>порядка <b>10 000 ¥</b> за 180 дней<br><span style="color:var(--mut)">в разных источниках ≈ 2 000 $ суммарно</span></td>
+        <td>около <b>3 000 ¥</b> за платёж<br>и <b>15 000 ¥</b> в год</td>
+      </tr>
+      <tr>
+        <td><b>С паспортом</b><br><span style="color:var(--mut)">верификация пройдена</span></td>
+        <td>до <b>5 000 $</b> за операцию<br>и <b>50 000 $</b> в год</td>
+        <td>до <b>35 000 ¥</b> за платёж<br>и <b>350 000 ¥</b> в год</td>
+      </tr>
+      <tr>
+        <td><b>Нижняя планка</b><br><span style="color:var(--mut)">встречается в гайдах</span></td>
+        <td colspan="2">по WeChat также называют <b>6 000–6 500 ¥</b> за операцию и <b>50 000 ¥</b> в месяц —
+        цифры у источников расходятся</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note"><b>Откуда цифры.</b> Официального документа Alipay, WeChat или Народного банка Китая
+  в открытом виде нет — всё это гайды для путешественников, и они <b>противоречат друг другу</b>.
+  Общая рамка, о которой писало Синьхуа в 2024 году, — <b>5 000 $ за операцию и 50 000 $ в год</b>
+  для иностранцев в мобильных платёжных системах. <b>Свой реальный лимит смотрите в приложении</b>,
+  он может быть ниже из-за проверок самой системы или вашего банка.</p>
+
+  <p class="note alert"><b>Когда именно берут 3 %.</b> Комиссия привязана не к сумме как таковой,
+  а к <b>источнику денег</b>. Она возникает, только когда платёж идёт <b>с иностранной карты</b>
+  (Visa / Mastercard) и сумма выше <span class="tm g">200 ¥</span>. Если платить
+  <b>с юаневого баланса кошелька</b> или <b>с привязанной карты китайского банка</b> (например ICBC) —
+  комиссии нет независимо от суммы: для системы это обычный внутренний платёж.
+  Поэтому участнику с картой ICBC выгоднее проводить крупные траты через неё.</p>
+
+  <h3 class="sub">Баланс в юанях, пополнение и вывод</h3>
+  <div class="mini">
+    <div><b>Баланс нельзя пополнить</b><span>С иностранной карты <b>положить деньги на баланс</b> в юанях нельзя — ни в Alipay, ни в WeChat. Валютное регулирование Китая не пропускает валюту на внутренние кошельки.</span></div>
+    <div><b>Вывести тоже нельзя</b><span>Вывод средств требует счёта в <b>китайском банке</b>. Без него деньги с баланса не снять.</span></div>
+    <div><b>Откуда берётся баланс</b><span>Только изнутри системы: возвраты за отменённые покупки, полученные <span class="gl" tabindex="0" data-tip="Хунбао (红包) — денежный подарок в красном конверте. В WeChat это перевод внутри чата: на праздники, в благодарность или просто чтобы скинуться.">«красные конверты»</span>, переводы от китайских пользователей.</span></div>
+    <div><b>Переводы недоступны</b><span>С иностранной картой не работают переводы людям и «красные конверты» — только оплата продавцам по QR.</span></div>
+    <div><b>Как платим мы</b><span>Каждая покупка списывается <b>напрямую с Visa/Mastercard</b> с конвертацией. Кошелёк по сути транзитный.</span></div>
+    <div><b>Практический вывод</b><span>Не пытайтесь «закинуть» юани в приложение перед поездкой. Нужны юани наличными — меняйте в банке или снимайте в банкомате. <b>Исключение — карта китайского банка</b>, см. ниже.</span></div>
+  </div>
+
+  <h3 class="sub">Если у кого-то есть карта китайского банка (ICBC)</h3>
+  <p class="note" style="margin-top:0">Отдельный случай: иностранец с картой материкового банка, уже привязанной
+  в WeChat. <b>Ограничения выше к нему не относятся</b> — система видит обычного внутреннего пользователя,
+  а не «иностранную карту».</p>
+  <div class="mini" style="margin-top:12px">
+    <div><b>Баланс работает полностью</b><span>Кошелёк можно <b>пополнять с карты ICBC и выводить обратно</b>. Именно то, чего лишены владельцы только Visa/Mastercard.</span></div>
+    <div><b>Комиссии 3 % нет</b><span>Оплата с китайской карты идёт <b>без комиссии за иностранную карту</b>. Нет и конвертации: деньги уже в юанях.</span></div>
+    <div><b>Вывод на карту</b><span>Пополнение кошелька бесплатно. При выводе на карту — пожизненный бесплатный лимит <span class="tm g">1 000 ¥</span> на один документ, дальше <span class="tm g">0,1 %</span> от суммы.</span></div>
+    <div><b>Переводы и конверты</b><span>Работают переводы людям и «красные конверты» — можно скинуться за ужин или перевести продавцу напрямую.</span></div>
+    <div><b>Лимиты</b><span>Действуют <b>лимиты банка и типа счёта</b>, а не правила для иностранцев. Зависят от класса карты; смотреть в приложении ICBC и в WeChat.</span></div>
+    <div><b>Что это даёт нам</b><span>Один участник с картой ICBC <b>может платить за всех</b>, а остальные возвращают ему деньги дома. Снимает вопрос лимитов и комиссий целиком.</span></div>
+  </div>
+  <p class="note" style="margin-top:8px">Комиссия за вывод подтверждена разъяснением Tencent и описанием
+  в Baidu Baike; лимиты по классу счёта ни одна из систем публично не раскрывает — только в приложении.</p>
+  <p class="note"><b>Важно по порядку действий.</b> Карта должна быть привязана и проверена <b>до поездки</b>:
+  подтверждение привязки приходит <b>SMS на китайский номер</b>, к которому открыт счёт. Если этот номер
+  неактивен в роуминге, привязку в Китае восстановить будет сложно. И проверьте, что на карте есть остаток —
+  неактивный счёт банк может ограничить.</p>
+
+  <p class="note alert">В этой поездке Alipay нужен для бытовых расходов: такси, еда, отель, метро, образцы.
+  Наших лимитов это не коснётся — суммы небольшие. Расчёты с павильонами нас сейчас не касаются,
+  но стоит <b>спросить, как они принимают оплату</b> (счёт, экспедитор, QR): это часть исследования.</p>
+</div>
+
+<div class="card">
+  <span class="tag">2 · SIM-карта, <span class="gl" tabindex="0" data-tip="Встроенная SIM-карта: тариф активируется QR-кодом, физическую карту менять не нужно. Работает не на всех телефонах.">eSIM</span> и интернет</span>
+  <div class="tw" style="margin-top:10px">
+  <table>
+    <thead><tr><th>Вариант</th><th>Плюсы</th><th>Минусы</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>eSIM</b> (Airalo, Holafly, Saily)<br><span style="color:var(--mut)">купить до вылета</span></td>
+        <td>Работает сразу после посадки; у многих трафик идёт через зарубежный шлюз, то есть <b>без «великого файрвола»</b> — Google, WhatsApp, Telegram открыты</td>
+        <td>Нужен телефон с поддержкой eSIM; обычно нет местного номера</td>
+      </tr>
+      <tr>
+        <td><b>Местная SIM</b><br><span style="color:var(--mut)">China Unicom / China Mobile</span></td>
+        <td>Китайский номер — нужен для регистрации в сервисах, дёшево, хорошее покрытие</td>
+        <td>Оформление по паспорту; <b>файрвол действует</b>, без VPN не будет Google и мессенджеров</td>
+      </tr>
+      <tr>
+        <td><b>Роуминг узбекского оператора</b></td>
+        <td>Ничего не настраивать, номер сохраняется — важно для SMS от банка</td>
+        <td>Дорого; трафик лучше держать выключенным</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note alert"><b>Рекомендация для команды:</b> у каждого — eSIM с интернетом, плюс одна местная SIM
+  на группу для звонков поставщикам и подтверждений. Роуминг оставить включённым только для SMS.</p>
+  <p class="note"><b><span class="gl" tabindex="0" data-tip="Программа, которая пропускает трафик через сервер за пределами Китая. Без неё в Китае не открываются Google, WhatsApp, Telegram, Instagram.">VPN</span> ставить и оплачивать до вылета</b> — сайты VPN-сервисов из Китая не открываются.
+  Проверить, что он запускается, ещё дома.</p>
+</div>
+
+<div class="card">
+  <span class="tag">3 · Банковские карты</span>
+  <div class="mini" style="margin-top:12px">
+    <div><b>Visa / Mastercard</b><span>Принимают в сетевых отелях и аэропортах. В городе и на рынке — почти нигде. Главная задача карты — быть привязанной к Alipay.</span></div>
+    <div><b><span class="gl" tabindex="0" data-tip="Китайская платёжная система, аналог Visa и Mastercard. В Китае принимают почти везде; карты UnionPay выпускают и узбекские банки.">UnionPay</span> (китайская)</b><span>Принимают везде. Карты UnionPay узбекских банков работают в банкоматах Китая — уточните лимиты у своего банка.</span></div>
+    <div><b>Humo / Uzcard</b><span>За пределами Узбекистана <b>не работают</b>. Нужна международная карта.</span></div>
+    <div><b>Наличные ¥</b><span>Держите <span class="tm g">1 500–2 000 ¥</span> на человека: такси, мелкие кафе, носильщики на рынке.</span></div>
+    <div><b>Банкоматы</b><span>ICBC, Bank of China, China Construction Bank принимают зарубежные карты. Комиссия примерно <span class="tm g">15–20 ¥</span> за снятие.</span></div>
+    <div><b>Предупредить банк</b><span>Сообщите о поездке заранее, иначе первая же операция в Китае уйдёт в блокировку.</span></div>
+  </div>
+  <p class="note alert"><b>Денег с собой нужно немного.</b> Расходы поездки — отель, еда, такси, образцы.
+  Крупных платежей не планируется, поэтому не возите наличными больше необходимого.
+  Схемы расчётов с поставщиками (перевод по <span class="gl" tabindex="0" data-tip="Инвойс (PI, proforma invoice) — счёт от поставщика с перечнем товара, ценами и условиями. Основание для платежа и для таможни.">инвойсу</span>, через экспедитора, представитель в Tashkent)
+  записываем <b>как информацию на будущее</b>.</p>
+</div>
+
+<!-- ================= ЧЕК-ЛИСТ ================= -->
+<h2 id="todo">Перед вылетом</h2>
+<div class="card">
+  <h3 class="sub first">📄 Документы</h3>
+  <ul class="chk">
+    <li class="done">Виза не нужна — безвизовый режим для граждан Узбекистана</li>
+    <li>Паспорта всех участников действительны ещё <span class="tm">6+ месяцев</span>, есть чистые страницы</li>
+    <li>Страховка оформлена на каждого</li>
+    <li>Копии билетов и броней сохранены офлайн у каждого</li>
+  </ul>
+
+  <h3 class="sub">✈️ Перелёты и багаж</h3>
+  <ul class="chk">
+    <li>Онлайн-регистрация на каждого: uzairways.com (HY) · ceair.com или 95530 (MU)</li>
+    <li><b>Туда багажа нет</b> — уложиться в одну ручную кладь 8 кг на человека</li>
+    <li>Обратно есть 23 кг — учесть при упаковке каталогов и образцов</li>
+  </ul>
+
+  <h3 class="sub">🏨 Транспорт и отели</h3>
+  <ul class="chk">
+    <li><b>Трансфер HGH → Yiwu на ночь 6 дек забронирован</b>, водитель встречает в зале прилёта Т4 с табличкой</li>
+    <li>У водителя есть номер рейса HY503, чтобы отслеживать фактический прилёт</li>
+    <li>Отель в Yiwu, район Futian, 4 ночи (6–10 дек), отмечен поздний заезд <span class="tm">после 01:00</span></li>
+    <li>Билеты на поезд Yiwu→Shanghai (10 дек) — 12306 или Trip.com, 3 места</li>
+    <li>Отель в Shanghai, 2 ночи (10–12 дек)</li>
+    <li>Офлайн-карты и адреса отелей иероглифами</li>
+  </ul>
+
+  <h3 class="sub">💳 Деньги</h3>
+  <ul class="chk">
+    <li>Alipay / WeChat Pay привязаны к карте у каждого участника и проверены тестовым платежом</li>
+    <li><b>Паспорт загружен в приложение</b> — без верификации лимиты заметно ниже</li>
+    <li>Если у кого-то есть карта китайского банка — проверить привязку в WeChat и доступ к китайскому номеру для SMS</li>
+    <li>Банк предупреждён о поездке; международная карта (не Humo/Uzcard) на руках</li>
+    <li>Наличные юани на первые дни — <span class="tm g">1 500–2 000 ¥</span> на человека</li>
+  </ul>
+
+  <h3 class="sub">📱 Связь</h3>
+  <ul class="chk">
+    <li>eSIM куплена каждому; VPN установлен и оплачен <b>до</b> вылета</li>
+    <li>Одна местная SIM на группу для звонков поставщикам</li>
+    <li>Место в облаке для фото и заметок, доступ у всех троих</li>
+  </ul>
+
+  <h3 class="sub">🔍 Подготовка к исследованию</h3>
+  <ul class="chk">
+    <li><b>Список вопросов по каждой товарной группе Rözğor</b> — что именно выясняем</li>
+    <li>Единый шаблон для записи находок: павильон, серия, состав набора, артикул, диапазон цены, фото</li>
+    <li>Выгрузка текущей структуры каталога Rözğor офлайн — сверять прямо на месте</li>
+    <li>Товарные группы распределены между участниками, чтобы не ходить втроём по одному павильону</li>
+    <li>Визитки и короткое описание проекта — чем мы занимаемся, чтобы объяснять цель визита</li>
+  </ul>
+</div>
+
+<!-- ================= СПРАВКА ================= -->
+<h2 id="weather">Погода по дням</h2>
+<div class="card">
+  <div class="wx" id="wx"><div class="wxload">Загружаем прогноз…</div></div>
+
+  <h3 class="sub">Дни перелётов — Tashkent и Hangzhou</h3>
+  <div class="wx" id="wxroad"></div>
+  <p class="note">Tashkent нужен, чтобы понимать, в чём выезжать из дома: разница с Китаем может быть
+  существенной. Hangzhou — чтобы оценить ночной переезд: в дождь дорога до Yiwu идёт медленнее.</p>
+
+  <p class="note" id="wxnote">Прогноз подтягивается при открытии страницы — Open-Meteo, по координатам городов.</p>
+  <p class="note alert"><b>Что брать.</b> Ориентируйтесь на цифры выше, но учтите два момента.
+  Во-первых, в Yiwu и Shanghai в декабре высокая влажность и ветер — при тех же градусах ощущается холоднее.
+  Во-вторых, <b>в павильонах рынка отопления почти нет</b>, а двери открыты весь день.
+  Поэтому одеваться слоями: то, что легко снять в помещении и надеть на улице. Обязательно —
+  непромокаемая удобная обувь и маленький зонт; дождь в прогнозе почти на каждый день.
+  Разброс по дням может быть большим, так что <b>откройте страницу накануне вылета</b> и соберите чемодан по ней.</p>
+
+  <h3 class="sub">Что взять из одежды и мелочей</h3>
+  <p class="note" style="margin-top:0">Помним про ограничение: <b>туда только 8 кг ручной клади</b>.
+  Поэтому берём немного и по делу.</p>
+  <div class="mini" style="margin-top:12px">
+    <div><b>Слои вместо тёплого пальто</b><span>Футболка + свитер или флис + ветровка. В павильонах холодно, в метро и ресторанах жарко. Тяжёлое пальто в 8 кг не впишется и будет мешать.</span></div>
+    <div><b>Термобельё</b><span>Лёгкое, почти ничего не весит, а при сыром ветре выручает больше толстой куртки.</span></div>
+    <div><b>Складной зонт</b><span>Дождь почти каждый день. Покупать на месте не проблема, но в первый вечер его может не оказаться под рукой.</span></div>
+    <div><b>Дождевик-плёнка</b><span>Тот самый тонкий одноразовый плащ из пакета. Весит ничего, в Китае продаётся в любом магазине за пару юаней. На рынке удобнее зонта: руки свободны для сумок и телефона.</span></div>
+    <div><b>Обувь на весь день</b><span>Разношенная, непромокаемая, на мягкой подошве. На рынке это <b>15–20 км в день по бетону</b>. Вторая пара на смену — лучшее вложение веса.</span></div>
+    <div><b>Пластырь от мозолей</b><span>Банально, но именно он чаще всего спасает второй и третий день на рынке.</span></div>
+    <div><b>Повербанк</b><span>Телефон разряжается быстро: карты, переводчик, фото, QR-оплата. <b>Только в ручной кладь</b>, в багаж литиевые батареи не принимают.</span></div>
+    <div><b>Рюкзак, не сумка</b><span>Плюс складная сумка на дно: обратно поедут каталоги и образцы, а на обратном пути есть 23 кг багажа.</span></div>
+    <div><b>Маска и влажные салфетки</b><span>В толпе и в пыльных павильонах пригодятся. Маски здесь обыденны, никого не удивят.</span></div>
+    <div><b>Переходник не нужен</b><span>В Китае те же розетки типа A и C, что и дома — вилка подойдёт. Но розеток в отеле мало, так что <b>тройник</b> на троих не помешает.</span></div>
+  </div>
+</div>
+
+<h2 id="ref">Справка</h2>
+<div class="card">
+  <dl>
+    <dt>Колл-центр HY</dt><dd>+998 78 140 0200 (круглосуточно)</dd>
+    <dt>Горячая линия MU</dt><dd>95530 (из Китая)</dd>
+    <dt>Часовой пояс</dt><dd>Китай UTC+8 · Узбекистан UTC+5 → разница <span class="tm">+3 ч</span></dd>
+    <dt>Экстренные</dt><dd>110 полиция · 120 скорая</dd>
+    <dt>Посольство РУз</dt><dd>Beijing, +86 10 6532 6305</dd>
+  </dl>
+</div>
+
+<footer>Составлено по электронным билетам из папки 1_Tickets · время рейсов уточняйте у авиакомпании</footer>
+
+</div>
+
+<script>
+/* ---------- озвучка фраз ---------- */
+(function(){
+  var synth = window.speechSynthesis;
+  var note = document.getElementById('phrnote');
+  if(!synth){
+    if(note) note.textContent = 'Озвучка недоступна: браузер не поддерживает синтез речи.';
+    return;
+  }
+  var voice = null, checked = false;
+  function pick(){
+    var vs = synth.getVoices() || [];
+    voice = vs.find(function(v){ return /^zh[-_]CN/i.test(v.lang); })
+         || vs.find(function(v){ return /^zh/i.test(v.lang); }) || null;
+    if(!checked && vs.length){
+      checked = true;
+      if(!voice && note) note.innerHTML = '<b>Китайского голоса на этом устройстве нет.</b> '
+        + 'Кнопки озвучки оставлены, но прочитать фразу система может с акцентом или промолчать. '
+        + 'На iPhone и Android китайский голос обычно есть; на компьютере его иногда надо доустановить '
+        + 'в языковых настройках системы.';
+    }
+  }
+  pick();
+  if(synth.onvoiceschanged !== undefined) synth.onvoiceschanged = pick;
+
+  var current = null;
+  function say(text, btn){
+    synth.cancel();
+    if(current === btn){ current = null; return; }
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN';
+    if(voice) u.voice = voice;
+    u.rate = 0.85;
+    document.querySelectorAll('.say.on').forEach(function(b){ b.classList.remove('on'); });
+    btn.classList.add('on'); current = btn;
+    u.onend = u.onerror = function(){ btn.classList.remove('on'); if(current===btn) current=null; };
+    synth.speak(u);
+  }
+
+  document.querySelectorAll('.phr > div').forEach(function(card){
+    var zh = card.querySelector('b'); if(!zh) return;
+    var text = zh.textContent.replace(/·/g,'，').replace(/PDF/g,'P D F');
+    var btn = document.createElement('button');
+    btn.className = 'say'; btn.type = 'button';
+    btn.setAttribute('aria-label','Произнести по-китайски');
+    btn.title = 'Произнести';
+    btn.textContent = '🔊';
+    btn.addEventListener('click', function(e){ e.preventDefault(); say(text, btn); });
+    card.appendChild(btn);
+  });
+
+  // остановить речь при сворачивании блока
+  var d = document.querySelector('details.fold');
+  if(d) d.addEventListener('toggle', function(){ if(!d.open) synth.cancel(); });
+})();
+
+/* ---------- прогноз погоды по дням ---------- */
+(function(){
+  var DAYS = [
+    {d:'2026-12-06', wd:'вс', city:'Yiwu',     note:'прилёт, ночной переезд'},
+    {d:'2026-12-07', wd:'пн', city:'Yiwu',     note:'рынок'},
+    {d:'2026-12-08', wd:'вт', city:'Yiwu',     note:'рынок'},
+    {d:'2026-12-09', wd:'ср', city:'Yiwu',     note:'рынок'},
+    {d:'2026-12-10', wd:'чт', city:'Yiwu',     note:'рынок + поезд'},
+    {d:'2026-12-11', wd:'пт', city:'Shanghai', note:'розница, город'},
+    {d:'2026-12-12', wd:'сб', city:'Shanghai', note:'вылет домой'}
+  ];
+  var ROAD = [
+    {d:'2026-12-06', wd:'вс', city:'Tashkent', note:'вылет 12:50'},
+    {d:'2026-12-06', wd:'вс', city:'Hangzhou', note:'прилёт 22:00, трансфер'},
+    {d:'2026-12-12', wd:'сб', city:'Tashkent', note:'прилёт 18:30'}
+  ];
+  var CITY = { Yiwu:[29.3068,120.0744], Shanghai:[31.2304,121.4737],
+               Tashkent:[41.2995,69.2401], Hangzhou:[30.2741,120.1551] };
+
+  /* запасной прогноз: снимок Open-Meteo от 4 декабря 2026.
+     Используется, когда страница не может сходить в сеть (офлайн или артефакт). */
+  var SNAP_DATE = '4 декабря';
+  var SNAP = {
+    Yiwu:     {c:[95,95,95,53,3,80,51],   x:[29.8,29.9,16.3,12.2,11.9,9.0,13.0], n:[17.9,16.3,10.8,7.7,6.9,7.1,7.6],  p:[51,80,86,86,27,84,81]},
+    Shanghai: {c:[53,95,53,51,51,53,53],  x:[26.9,19.9,14.3,11.7,9.1,10.4,12.9],  n:[16.6,14.3,11.2,6.8,5.7,6.2,7.5],  p:[51,84,67,41,10,67,66]},
+    Tashkent: {c:[3,45,45,51,85,73,3],    x:[1.7,0.4,1.0,6.3,7.3,5.7,8.4],        n:[-1.1,-4.1,-4.3,-3.9,0.6,-3.5,-1.9], p:[8,0,2,33,71,62,8]},
+    Hangzhou: {c:[53,53,81,53,51,80,53],  x:[29.7,23.7,15.4,10.9,10.4,9.6,13.3],  n:[18.2,15.5,10.3,6.5,6.1,6.5,6.6],  p:[53,69,87,57,29,85,76]}
+  };
+  var SNAP_DAYS = ['2026-12-06','2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11','2026-12-12'];
+  function snapshot(){
+    var m = {};
+    Object.keys(SNAP).forEach(function(city){
+      var s = SNAP[city];
+      SNAP_DAYS.forEach(function(d,i){
+        m[city+'|'+d] = {code:s.c[i], max:s.x[i], min:s.n[i], pop:s.p[i]};
+      });
+    });
+    return m;
+  }
+  var WMO = {
+    0:['☀️','ясно'], 1:['🌤','малооблачно'], 2:['⛅','переменно'], 3:['☁️','пасмурно'],
+    45:['🌫','туман'], 48:['🌫','изморозь'],
+    51:['🌦','морось'], 53:['🌦','морось'], 55:['🌧','морось сильная'],
+    56:['🌧','ледяная морось'], 57:['🌧','ледяная морось'],
+    61:['🌧','дождь слабый'], 63:['🌧','дождь'], 65:['🌧','дождь сильный'],
+    66:['🌧','ледяной дождь'], 67:['🌧','ледяной дождь'],
+    71:['🌨','снег слабый'], 73:['🌨','снег'], 75:['❄️','снег сильный'], 77:['🌨','снежная крупа'],
+    80:['🌦','ливни'], 81:['🌧','ливни'], 82:['⛈','ливни сильные'],
+    85:['🌨','снегопад'], 86:['🌨','снегопад'],
+    95:['⛈','гроза'], 96:['⛈','гроза с градом'], 99:['⛈','гроза с градом']
+  };
+  function card(day, wx){
+    var w = wx ? (WMO[wx.code] || ['•','—']) : null;
+    var wet = wx && (wx.pop >= 60);
+    return '<div class="wxd'+(wet?' rain':'')+'">'
+      + '<div class="dd">'+day.d.slice(8)+' '+day.wd+'</div>'
+      + '<div class="ic">'+(w?w[0]:'…')+'</div>'
+      + (wx ? '<div class="tt">'+Math.round(wx.max)+'°<i> / '+Math.round(wx.min)+'°</i></div>'
+            + '<div class="ds">'+w[1]+(wx.pop!=null?' · осадки '+wx.pop+'%':'')+'</div>'
+            : '<div class="tt">—</div><div class="ds">нет данных</div>')
+      + '<div class="ct">'+day.city+'</div>'
+      + '<div class="ds">'+day.note+'</div>'
+      + '</div>';
+  }
+  function render(data){
+    document.getElementById('wx').innerHTML = DAYS.map(function(day){
+      return card(day, data ? data[day.city+'|'+day.d] : null);
+    }).join('');
+    var r = document.getElementById('wxroad');
+    if(r) r.innerHTML = ROAD.map(function(day){
+      return card(day, data ? data[day.city+'|'+day.d] : null);
+    }).join('');
+  }
+  function note(txt){ document.getElementById('wxnote').innerHTML = txt; }
+
+  render(null);
+  var names = Object.keys(CITY);
+  Promise.all(names.map(function(n){
+    var c = CITY[n];
+    return fetch('https://api.open-meteo.com/v1/forecast?latitude='+c[0]+'&longitude='+c[1]
+      +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
+      +'&timezone=Asia%2FShanghai&start_date=2026-12-06&end_date=2026-12-12')
+      .then(function(r){ return r.json(); })
+      .then(function(j){ return {n:n, j:j}; });
+  })).then(function(res){
+    var map = {};
+    res.forEach(function(x){
+      var d = x.j && x.j.daily; if(!d) return;
+      d.time.forEach(function(t,i){
+        map[x.n+'|'+t] = {
+          code: d.weather_code[i], max: d.temperature_2m_max[i],
+          min: d.temperature_2m_min[i], pop: d.precipitation_probability_max[i]
+        };
+      });
+    });
+    render(map);
+    note('Прогноз обновлён при открытии страницы · источник Open-Meteo. '
+       + 'Больше чем за 5–7 дней прогноз приблизительный — перед вылетом откройте страницу ещё раз.');
+  }).catch(function(){
+    render(snapshot());
+    note('<b>Прогноз не обновился</b> — нет доступа к сети. Показан снимок от ' + SNAP_DATE
+       + '. Откройте страницу с интернетом, чтобы увидеть свежие цифры.');
+  });
+})();
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>window.__LAND={"type":"FeatureCollection","features":[{"type":"Feature","properties":{"n":"Kazakhstan"},"geometry":{"type":"MultiPolygon","coordinates":[[[[87.36,49.21],[86.6,48.55],[85.77,48.46],[85.72,47.45],[85.16,47],[83.18,47.33],[82.46,45.54],[81.95,45.32],[79.97,44.92],[80.87,43.18],[80.18,42.92],[80.26,42.35],[79.64,42.5],[79.14,42.86],[77.66,42.96],[76,42.99],[75.64,42.88],[74.21,43.3],[73.65,43.09],[73.49,42.5],[71.84,42.85],[71.19,42.7],[70.96,42.27],[70.39,42.08],[69.07,41.38],[68.63,40.67],[68.26,40.66],[67.99,41.14],[66.71,41.17],[66.51,41.99],[66.02,41.99],[66.1,43],[64.9,43.73],[63.19,43.65],[62.01,43.5],[61.06,44.41],[60.24,44.78],[58.69,45.5],[58.5,45.59],[55.93,45],[55.97,41.31],[55.46,41.26],[54.76,42.04],[54.08,42.32],[52.94,42.12],[52.5,41.78],[52.45,42.03],[52.69,42.44],[52.5,42.79],[51.34,43.13],[50.89,44.03],[50.34,44.28],[50.31,44.61],[51.28,44.51],[51.32,45.25],[52.17,45.41],[53.04,45.26],[53.22,46.23],[53.04,46.85],[52.04,46.8],[51.19,47.05],[50.03,46.61],[49.1,46.4],[48.59,46.56],[48.69,47.08],[48.06,47.74],[47.32,47.72],[46.47,48.39],[47.04,49.15],[46.75,49.36],[47.55,50.45],[48.58,49.87],[48.7,50.61],[50.77,51.69],[52.33,51.72],[54.53,51.03],[55.72,50.62],[56.78,51.04],[58.36,51.06],[59.64,50.55],[59.93,50.84],[61.34,50.8],[61.59,51.27],[59.97,51.96],[60.93,52.45],[60.74,52.72],[61.7,52.98],[60.98,53.66],[61.44,54.01],[65.18,54.35],[65.67,54.6],[68.17,54.97],[69.07,55.39],[70.87,55.17],[71.18,54.13],[72.22,54.38],[73.51,54.04],[73.43,53.49],[74.38,53.55],[76.89,54.49],[76.53,54.18],[77.8,53.4],[80.04,50.86],[80.57,51.39],[81.95,50.81],[83.38,51.07],[83.94,50.89],[84.42,50.31],[85.12,50.12],[85.54,49.69],[86.83,49.83],[87.36,49.21]]]]}},{"type":"Feature","properties":{"n":"Uzbekistan"},"geometry":{"type":"MultiPolygon","coordinates":[[[[55.97,41.31],[55.93,45],[58.5,45.59],[58.69,45.5],[60.24,44.78],[61.06,44.41],[62.01,43.5],[63.19,43.65],[64.9,43.73],[66.1,43],[66.02,41.99],[66.51,41.99],[66.71,41.17],[67.99,41.14],[68.26,40.66],[68.63,40.67],[69.07,41.38],[70.39,42.08],[70.96,42.27],[71.26,42.17],[70.42,41.52],[71.16,41.14],[71.87,41.39],[73.06,40.87],[71.77,40.15],[71.01,40.24],[70.6,40.22],[70.46,40.5],[70.67,40.96],[69.33,40.73],[69.01,40.09],[68.54,39.53],[67.7,39.58],[67.44,39.14],[68.18,38.9],[68.39,38.16],[67.83,37.14],[67.08,37.36],[66.52,37.36],[66.55,37.97],[65.22,38.4],[64.17,38.89],[63.52,39.36],[62.37,40.05],[61.88,41.08],[61.55,41.27],[60.47,41.22],[60.08,41.43],[59.98,42.22],[58.63,42.75],[57.79,42.17],[56.93,41.83],[57.1,41.32],[55.97,41.31]]]]}},{"type":"Feature","properties":{"n":"Indonesia"},"geometry":{"type":"MultiPolygon","coordinates":[[[[141,-2.6],[141.02,-5.86],[141.03,-9.12],[140.14,-8.3],[139.13,-8.1],[138.88,-8.38],[137.61,-8.41],[138.04,-7.6],[138.67,-7.32],[138.41,-6.23],[137.93,-5.39],[135.99,-4.55],[135.16,-4.46],[133.66,-3.54],[133.37,-4.02],[132.98,-4.11],[132.76,-3.75],[132.75,-3.31],[131.99,-2.82],[133.07,-2.46],[133.78,-2.48],[133.7,-2.21],[132.23,-2.21],[131.84,-1.62],[130.94,-1.43],[130.52,-0.94],[131.87,-0.7],[132.38,-0.37],[133.99,-0.78],[134.14,-1.15],[134.42,-2.77],[135.46,-3.37],[136.29,-2.31],[137.44,-1.7],[138.33,-1.7],[139.18,-2.05],[139.93,-2.41],[141,-2.6]]],[[[117.88,4.14],[117.31,3.23],[118.05,2.29],[117.88,1.83],[119,0.9],[117.81,0.78],[117.48,0.1],[117.52,-0.8],[116.56,-1.49],[116.53,-2.48],[116.15,-4.01],[116,-3.66],[114.86,-4.11],[114.47,-3.5],[113.76,-3.44],[113.26,-3.12],[112.07,-3.48],[111.7,-2.99],[111.05,-3.05],[110.22,-2.93],[110.07,-1.59],[109.57,-1.31],[109.09,-0.46],[108.95,0.42],[109.07,1.34],[109.66,2.01],[109.83,1.34],[110.51,0.77],[111.16,0.98],[111.8,0.9],[112.38,1.41],[112.86,1.5],[113.81,1.22],[114.62,1.43],[115.13,2.82],[115.52,3.17],[115.87,4.31],[117.02,4.31],[117.88,4.14]]],[[[127.93,2.17],[128,1.63],[128.59,1.54],[128.69,1.13],[128.64,0.26],[128.12,0.36],[127.97,-0.25],[128.38,-0.78],[128.1,-0.9],[127.7,-0.27],[127.4,1.01],[127.6,1.81],[127.93,2.17]]],[[[122.93,0.88],[124.08,0.92],[125.07,1.64],[125.24,1.42],[124.44,0.43],[123.69,0.24],[122.72,0.43],[121.06,0.38],[120.18,0.24],[120.04,-0.52],[120.94,-1.41],[121.48,-0.96],[123.34,-0.62],[123.26,-1.08],[122.82,-0.93],[122.39,-1.52],[121.51,-1.9],[122.45,-3.19],[122.27,-3.53],[123.17,-4.68],[123.16,-5.34],[122.63,-5.63],[122.24,-5.28],[122.72,-4.46],[121.74,-4.85],[121.49,-4.57],[121.62,-4.19],[120.9,-3.6],[120.97,-2.63],[120.31,-2.93],[120.39,-4.1],[120.43,-5.53],[119.8,-5.67],[119.37,-5.38],[119.65,-4.46],[119.5,-3.49],[119.08,-3.49],[118.77,-2.8],[119.18,-2.15],[119.32,-1.35],[119.83,0.15],[120.04,0.57],[120.89,1.31],[121.67,1.01],[122.93,0.88]]],[[[104.37,-1.08],[104.54,-1.78],[104.89,-2.34],[105.62,-2.43],[106.11,-3.06],[105.86,-4.31],[105.82,-5.85],[104.71,-5.87],[103.87,-5.04],[102.58,-4.22],[102.16,-3.61],[101.4,-2.8],[100.9,-2.05],[100.14,-0.65],[99.26,0.18],[98.97,1.04],[98.6,1.82],[97.7,2.45],[97.18,3.31],[96.42,3.87],[95.38,4.97],[95.29,5.48],[95.94,5.44],[97.48,5.25],[98.37,4.27],[99.14,3.59],[99.69,3.17],[100.64,2.1],[101.66,2.08],[102.5,1.4],[103.08,0.56],[103.84,0.1],[103.44,-0.71],[104.01,-1.06],[104.37,-1.08]]]]}},{"type":"Feature","properties":{"n":"Somalia"},"geometry":{"type":"MultiPolygon","coordinates":[[[[41.59,-1.68],[40.99,-0.86],[40.98,2.78],[41.86,3.92],[42.13,4.23],[42.77,4.25],[43.66,4.96],[44.96,5],[47.79,8],[48.49,8.84],[48.94,9.45],[48.94,9.97],[48.94,10.98],[48.94,11.39],[48.95,11.41],[49.27,11.43],[49.73,11.58],[50.26,11.68],[50.73,12.02],[51.11,12.02],[51.13,11.75],[51.04,11.17],[51.05,10.64],[50.83,10.28],[50.55,9.2],[50.07,8.08],[49.45,6.8],[48.59,5.34],[47.74,4.22],[46.56,2.86],[45.56,2.05],[44.07,1.05],[43.14,0.29],[42.04,-0.92],[41.81,-1.45],[41.59,-1.68]]]]}},{"type":"Feature","properties":{"n":"Russia"},"geometry":{"type":"MultiPolygon","coordinates":[[[[49.1,46.4],[48.65,45.81],[47.68,45.64],[46.68,44.61],[47.59,43.66],[47.49,42.99],[48.58,41.81],[47.99,41.41],[47.82,41.15],[47.37,41.22],[46.69,41.83],[46.4,41.86],[45.78,42.09],[45.47,42.5],[44.54,42.71],[43.93,42.55],[43.76,42.74],[42.39,43.22],[40.92,43.38],[40.08,43.55],[39.96,43.43],[38.68,44.28],[37.54,44.66],[36.68,45.24],[37.4,45.4],[38.23,46.24],[37.67,46.64],[39.15,47.04],[39.12,47.26],[38.22,47.1],[38.26,47.55],[38.77,47.83],[39.74,47.9],[39.9,48.23],[39.67,48.78],[40.08,49.31],[40.07,49.6],[38.59,49.93],[38.01,49.92],[37.39,50.38],[36.63,50.23],[35.36,50.58],[35.38,50.77],[35.02,51.21],[34.22,51.26],[34.14,51.57],[34.39,51.77],[33.75,52.34],[32.72,52.24],[32.41,52.29],[32.16,52.06],[31.79,52.1],[31.54,52.74],[31.31,53.07],[31.5,53.17],[32.3,53.13],[32.69,53.35],[32.41,53.62],[31.73,53.79],[31.79,53.97],[31.38,54.16],[30.76,54.81],[30.97,55.08],[30.87,55.55],[29.9,55.79],[29.37,55.67],[29.23,55.92],[28.18,56.17],[27.86,56.76],[27.77,57.24],[27.29,57.47],[27.72,57.79],[27.42,58.72],[28.13,59.3],[27.98,59.48],[29.12,60.03],[28.07,60.5],[30.21,61.78],[31.14,62.36],[31.52,62.87],[30.04,63.55],[30.44,64.2],[29.54,64.95],[30.22,65.81],[29.05,66.94],[29.98,67.7],[28.45,68.36],[28.59,69.06],[29.4,69.16],[31.1,69.56],[32.13,69.91],[33.78,69.3],[36.51,69.06],[40.29,67.93],[41.06,67.46],[41.13,66.79],[40.02,66.27],[38.38,66],[33.92,66.76],[33.18,66.63],[34.81,65.9],[34.88,65.44],[34.94,64.41],[36.23,64.11],[37.01,63.85],[37.14,64.33],[36.54,64.76],[37.18,65.14],[39.59,64.52],[40.44,64.76],[39.76,65.5],[42.09,66.48],[43.02,66.42],[43.95,66.07],[44.53,66.76],[43.7,67.35],[44.19,67.95],[43.45,68.57],[46.25,68.25],[46.82,67.69],[45.56,67.57],[45.56,67.01],[46.35,66.67],[47.89,66.88],[48.14,67.52],[50.23,68],[53.72,68.86],[54.47,68.81],[53.49,68.2],[54.73,68.1],[55.44,68.44],[57.32,68.47],[58.8,68.88],[59.94,68.28],[61.08,68.94],[60.03,69.52],[60.55,69.85],[63.5,69.55],[64.89,69.23],[68.51,68.09],[69.18,68.62],[68.16,69.14],[68.14,69.36],[66.93,69.45],[67.26,69.93],[66.72,70.71],[66.69,71.03],[68.54,71.93],[69.2,72.84],[69.94,73.04],[72.59,72.78],[72.8,72.22],[71.85,71.41],[72.47,71.09],[72.79,70.39],[72.56,69.02],[73.67,68.41],[73.24,67.74],[71.28,66.32],[72.42,66.17],[72.82,66.53],[73.92,66.79],[74.19,67.28],[75.05,67.76],[74.47,68.33],[74.94,68.99],[73.84,69.07],[73.6,69.63],[74.4,70.63],[73.1,71.45],[74.89,72.12],[74.66,72.83],[75.16,72.85],[75.68,72.3],[75.29,71.34],[76.36,71.15],[75.9,71.87],[77.58,72.27],[79.65,72.32],[81.5,71.75],[80.61,72.58],[80.51,73.65],[82.25,73.85],[84.66,73.81],[86.82,73.94],[86.01,74.46],[87.17,75.12],[88.32,75.14],[90.26,75.64],[92.9,75.77],[93.23,76.05],[95.86,76.14],[96.68,75.92],[98.92,76.45],[100.76,76.43],[101.04,76.86],[101.99,77.29],[104.35,77.7],[106.07,77.37],[104.71,77.13],[106.97,76.97],[107.24,76.48],[108.15,76.72],[111.08,76.71],[113.33,76.22],[114.13,75.85],[113.89,75.33],[112.78,75.03],[110.15,74.48],[109.4,74.18],[110.64,74.04],[112.12,73.79],[113.02,73.98],[113.53,73.34],[113.97,73.59],[115.57,73.75],[118.78,73.59],[119.02,73.12],[123.2,72.97],[123.26,73.74],[125.38,73.56],[126.98,73.57],[128.59,73.04],[129.05,72.4],[128.46,71.98],[129.72,71.19],[131.29,70.79],[132.25,71.84],[133.86,71.39],[135.56,71.66],[137.5,71.35],[138.23,71.63],[139.87,71.49],[139.15,72.42],[140.47,72.85],[149.5,72.2],[150.35,71.61],[152.97,70.84],[157.01,71.03],[159,70.87],[159.83,70.45],[159.71,69.72],[160.94,69.44],[162.28,69.64],[164.05,69.67],[165.94,69.47],[167.84,69.58],[169.58,68.69],[170.82,69.01],[170.01,69.65],[170.45,70.1],[173.64,69.82],[175.72,69.88],[178.6,69.4],[180,68.96],[180,64.98],[179.99,64.97],[178.71,64.53],[177.41,64.61],[178.31,64.08],[178.91,63.25],[179.37,62.98],[179.49,62.57],[179.23,62.3],[177.36,62.52],[174.57,61.77],[173.68,61.65],[172.15,60.95],[170.7,60.34],[170.33,59.88],[168.9,60.57],[166.29,59.79],[165.84,60.16],[164.88,59.73],[163.54,59.87],[163.22,59.21],[162.02,58.24],[162.05,57.84],[163.19,57.62],[163.06,56.16],[162.13,56.12],[161.7,55.29],[162.12,54.86],[160.37,54.34],[160.02,53.2],[158.53,52.96],[158.23,51.94],[156.79,51.01],[156.42,51.7],[155.99,53.16],[155.43,55.38],[155.91,56.77],[156.76,57.36],[156.81,57.83],[158.36,58.06],[160.15,59.31],[161.87,60.34],[163.67,61.14],[164.47,62.55],[163.26,62.47],[162.66,61.64],[160.12,60.54],[159.3,61.77],[156.72,61.43],[154.22,59.76],[155.04,59.14],[152.81,58.88],[151.27,58.78],[151.34,59.5],[149.78,59.66],[148.54,59.16],[145.49,59.34],[142.2,59.04],[138.96,57.09],[135.13,54.73],[136.7,54.6],[137.19,53.98],[138.16,53.76],[138.8,54.25],[139.9,54.19],[141.35,53.09],[141.38,52.24],[140.6,51.24],[140.51,50.05],[140.06,48.45],[138.55,47],[138.22,46.31],[136.86,45.14],[135.52,43.99],[134.87,43.4],[133.54,42.81],[132.91,42.8],[132.28,43.28],[130.94,42.55],[130.78,42.22],[130.64,42.4],[130.63,42.9],[131.14,42.93],[131.29,44.11],[131.03,44.97],[131.88,45.32],[133.1,45.14],[133.77,46.12],[134.11,47.21],[134.5,47.58],[135.03,48.48],[133.37,48.18],[132.51,47.79],[130.99,47.79],[130.58,48.73],[129.4,49.44],[127.66,49.76],[127.29,50.74],[126.94,51.35],[126.56,51.78],[125.95,52.79],[125.07,53.16],[123.57,53.46],[122.25,53.43],[121,53.25],[120.18,52.75],[120.73,52.52],[120.74,51.96],[120.18,51.64],[119.28,50.58],[119.29,50.14],[117.88,49.51],[116.68,49.89],[115.49,49.81],[114.96,50.14],[114.36,50.25],[112.9,49.54],[111.58,49.38],[110.66,49.13],[109.4,49.29],[108.48,49.28],[107.87,49.79],[106.89,50.27],[105.89,50.41],[104.62,50.28],[103.68,50.09],[102.26,50.51],[102.07,51.26],[100.89,51.52],[99.98,51.63],[98.86,52.05],[97.83,51.01],[98.23,50.42],[97.26,49.73],[95.81,49.98],[94.82,50.01],[94.15,50.48],[93.1,50.5],[92.23,50.8],[90.71,50.33],[88.81,49.47],[87.75,49.3],[87.36,49.21],[86.83,49.83],[85.54,49.69],[85.12,50.12],[84.42,50.31],[83.94,50.89],[83.38,51.07],[81.95,50.81],[80.57,51.39],[80.04,50.86],[77.8,53.4],[76.53,54.18],[76.89,54.49],[74.38,53.55],[73.43,53.49],[73.51,54.04],[72.22,54.38],[71.18,54.13],[70.87,55.17],[69.07,55.39],[68.17,54.97],[65.67,54.6],[65.18,54.35],[61.44,54.01],[60.98,53.66],[61.7,52.98],[60.74,52.72],[60.93,52.45],[59.97,51.96],[61.59,51.27],[61.34,50.8],[59.93,50.84],[59.64,50.55],[58.36,51.06],[56.78,51.04],[55.72,50.62],[54.53,51.03],[52.33,51.72],[50.77,51.69],[48.7,50.61],[48.58,49.87],[47.55,50.45],[46.75,49.36],[47.04,49.15],[46.47,48.39],[47.32,47.72],[48.06,47.74],[48.69,47.08],[48.59,46.56],[49.1,46.4]]],[[[142.91,53.7],[143.26,52.74],[143.24,51.76],[143.65,50.75],[144.65,48.98],[143.17,49.31],[142.56,47.86],[143.53,46.84],[143.51,46.14],[142.75,46.74],[142.09,45.97],[141.91,46.81],[142.02,47.78],[141.9,48.86],[142.14,49.62],[142.18,50.95],[141.59,51.94],[141.68,53.3],[142.61,53.76],[142.21,54.23],[142.65,54.37],[142.91,53.7]]]]}},{"type":"Feature","properties":{"n":"United Arab Emirates"},"geometry":{"type":"MultiPolygon","coordinates":[[[[51.58,24.25],[51.76,24.29],[51.79,24.02],[52.58,24.18],[53.4,24.15],[54.01,24.12],[54.69,24.8],[55.44,25.44],[56.07,26.06],[56.26,25.71],[56.4,24.92],[55.89,24.92],[55.8,24.27],[55.98,24.13],[55.53,23.93],[55.53,23.52],[55.23,23.11],[55.21,22.71],[55.01,22.5],[52,23],[51.62,24.01],[51.58,24.25]]]]}},{"type":"Feature","properties":{"n":"Qatar"},"geometry":{"type":"MultiPolygon","coordinates":[[[[50.81,24.75],[50.74,25.48],[51.01,26.01],[51.29,26.11],[51.59,25.8],[51.61,25.22],[51.39,24.63],[51.11,24.56],[50.81,24.75]]]]}},{"type":"Feature","properties":{"n":"Kuwait"},"geometry":{"type":"MultiPolygon","coordinates":[[[[47.97,29.98],[48.18,29.53],[48.09,29.31],[48.42,28.55],[47.71,28.53],[47.46,29],[46.57,29.1],[47.3,30.06],[47.97,29.98]]]]}},{"type":"Feature","properties":{"n":"Iraq"},"geometry":{"type":"MultiPolygon","coordinates":[[[[39.2,32.16],[38.79,33.38],[41.01,34.42],[41.38,35.63],[41.29,36.36],[41.84,36.61],[42.35,37.23],[42.78,37.39],[43.94,37.26],[44.29,37],[44.77,37.17],[45.42,35.98],[46.08,35.68],[46.15,35.09],[45.65,34.75],[45.42,33.97],[46.11,33.02],[47.33,32.47],[47.85,31.71],[47.69,30.98],[48,30.99],[48.01,30.45],[48.57,29.93],[47.97,29.98],[47.3,30.06],[46.57,29.1],[44.71,29.18],[41.89,31.19],[40.4,31.89],[39.2,32.16]]]]}},{"type":"Feature","properties":{"n":"Oman"},"geometry":{"type":"MultiPolygon","coordinates":[[[[55.21,22.71],[55.23,23.11],[55.53,23.52],[55.53,23.93],[55.98,24.13],[55.8,24.27],[55.89,24.92],[56.4,24.92],[56.85,24.24],[57.4,23.88],[58.14,23.75],[58.73,23.57],[59.18,22.99],[59.45,22.66],[59.81,22.53],[59.81,22.31],[59.44,21.71],[59.28,21.43],[58.86,21.11],[58.49,20.43],[58.03,20.48],[57.83,20.24],[57.67,19.74],[57.79,19.07],[57.69,18.94],[57.23,18.95],[56.61,18.57],[56.51,18.09],[56.28,17.88],[55.66,17.88],[55.27,17.63],[55.27,17.23],[54.79,16.95],[54.24,17.04],[53.57,16.71],[53.11,16.65],[52.78,17.35],[52,19],[55,20],[55.67,22],[55.21,22.71]]],[[[56.26,25.71],[56.07,26.06],[56.36,26.4],[56.49,26.31],[56.39,25.9],[56.26,25.71]]]]}},{"type":"Feature","properties":{"n":"Cambodia"},"geometry":{"type":"MultiPolygon","coordinates":[[[[102.58,12.19],[102.35,13.39],[102.99,14.23],[104.28,14.42],[105.22,14.27],[106.04,13.88],[106.5,14.57],[107.38,14.2],[107.61,13.54],[107.49,12.34],[105.81,11.57],[106.25,10.96],[105.2,10.89],[104.33,10.49],[103.5,10.63],[103.09,11.15],[102.58,12.19]]]]}},{"type":"Feature","properties":{"n":"Thailand"},"geometry":{"type":"MultiPolygon","coordinates":[[[[105.22,14.27],[104.28,14.42],[102.99,14.23],[102.35,13.39],[102.58,12.19],[101.69,12.65],[100.83,12.63],[100.98,13.41],[100.1,13.41],[100.02,12.31],[99.48,10.85],[99.15,9.96],[99.22,9.24],[99.87,9.21],[100.28,8.3],[100.46,7.43],[101.02,6.86],[101.62,6.74],[102.14,6.22],[101.81,5.81],[101.15,5.69],[101.08,6.2],[100.26,6.64],[100.09,6.46],[99.69,6.85],[99.52,7.34],[98.99,7.91],[98.5,8.38],[98.34,7.79],[98.15,8.35],[98.26,8.97],[98.55,9.93],[99.04,10.96],[99.59,11.89],[99.2,12.8],[99.21,13.27],[99.1,13.83],[98.43,14.62],[98.19,15.12],[98.54,15.31],[98.9,16.18],[98.49,16.84],[97.86,17.57],[97.38,18.45],[97.8,18.63],[98.25,19.71],[98.96,19.75],[99.54,20.19],[100.12,20.42],[100.55,20.11],[100.61,19.51],[101.28,19.46],[101.04,18.41],[101.06,17.51],[102.11,18.11],[102.41,17.93],[103,17.96],[103.2,18.31],[103.96,18.24],[104.72,17.43],[104.78,16.44],[105.59,15.57],[105.54,14.72],[105.22,14.27]]]]}},{"type":"Feature","properties":{"n":"Laos"},"geometry":{"type":"MultiPolygon","coordinates":[[[[107.38,14.2],[106.5,14.57],[106.04,13.88],[105.22,14.27],[105.54,14.72],[105.59,15.57],[104.78,16.44],[104.72,17.43],[103.96,18.24],[103.2,18.31],[103,17.96],[102.41,17.93],[102.11,18.11],[101.06,17.51],[101.04,18.41],[101.28,19.46],[100.61,19.51],[100.55,20.11],[100.12,20.42],[100.33,20.79],[101.18,21.44],[101.27,21.2],[101.8,21.17],[101.65,22.32],[102.17,22.46],[102.75,21.68],[103.2,20.77],[104.44,20.76],[104.82,19.89],[104.18,19.62],[103.9,19.27],[105.09,18.67],[105.93,17.49],[106.56,16.6],[107.31,15.91],[107.56,15.2],[107.38,14.2]]]]}},{"type":"Feature","properties":{"n":"Myanmar"},"geometry":{"type":"MultiPolygon","coordinates":[[[[100.12,20.42],[99.54,20.19],[98.96,19.75],[98.25,19.71],[97.8,18.63],[97.38,18.45],[97.86,17.57],[98.49,16.84],[98.9,16.18],[98.54,15.31],[98.19,15.12],[98.43,14.62],[99.1,13.83],[99.21,13.27],[99.2,12.8],[99.59,11.89],[99.04,10.96],[98.55,9.93],[98.46,10.68],[98.76,11.44],[98.43,12.03],[98.51,13.12],[98.1,13.64],[97.78,14.84],[97.6,16.1],[97.16,16.93],[96.51,16.43],[95.37,15.71],[94.81,15.8],[94.19,16.04],[94.53,17.28],[94.32,18.21],[93.54,19.37],[93.66,19.73],[93.08,19.86],[92.37,20.67],[92.3,21.48],[92.65,21.32],[92.67,22.04],[93.17,22.28],[93.06,22.7],[93.29,23.04],[93.33,24.08],[94.11,23.85],[94.55,24.68],[94.6,25.16],[95.16,26],[95.12,26.57],[96.42,27.26],[97.13,27.08],[97.05,27.7],[97.4,27.88],[97.33,28.26],[97.91,28.34],[98.25,27.75],[98.68,27.51],[98.71,26.74],[98.67,25.92],[97.72,25.08],[97.6,23.9],[98.66,24.06],[98.9,23.14],[99.53,22.95],[99.24,22.12],[99.98,21.74],[100.42,21.56],[101.15,21.85],[101.18,21.44],[100.33,20.79],[100.12,20.42]]]]}},{"type":"Feature","properties":{"n":"Vietnam"},"geometry":{"type":"MultiPolygon","coordinates":[[[[104.33,10.49],[105.2,10.89],[106.25,10.96],[105.81,11.57],[107.49,12.34],[107.61,13.54],[107.38,14.2],[107.56,15.2],[107.31,15.91],[106.56,16.6],[105.93,17.49],[105.09,18.67],[103.9,19.27],[104.18,19.62],[104.82,19.89],[104.44,20.76],[103.2,20.77],[102.75,21.68],[102.17,22.46],[102.71,22.71],[103.5,22.7],[104.48,22.82],[105.33,23.35],[105.81,22.98],[106.73,22.79],[106.57,22.22],[107.04,21.81],[108.05,21.55],[106.72,20.7],[105.88,19.75],[105.66,19.06],[106.43,18],[107.36,16.7],[108.27,16.08],[108.88,15.28],[109.34,13.43],[109.2,11.67],[108.37,11.01],[107.22,10.36],[106.41,9.53],[105.16,8.6],[104.8,9.24],[105.08,9.92],[104.33,10.49]]]]}},{"type":"Feature","properties":{"n":"North Korea"},"geometry":{"type":"MultiPolygon","coordinates":[[[[130.64,42.4],[130.78,42.22],[130.4,42.28],[129.97,41.94],[129.67,41.6],[129.71,40.88],[129.19,40.66],[129.01,40.49],[128.63,40.19],[127.97,40.03],[127.53,39.76],[127.5,39.32],[127.39,39.21],[127.78,39.05],[128.35,38.61],[128.21,38.37],[127.78,38.3],[127.07,38.26],[126.68,37.8],[126.24,37.84],[126.17,37.75],[125.69,37.94],[125.57,37.75],[125.28,37.67],[125.24,37.86],[124.98,37.95],[124.71,38.11],[124.99,38.55],[125.22,38.67],[125.13,38.85],[125.39,39.39],[125.32,39.55],[124.74,39.66],[124.27,39.93],[125.08,40.57],[126.18,41.11],[126.87,41.82],[127.34,41.5],[128.21,41.47],[128.05,41.99],[129.6,42.42],[129.99,42.99],[130.64,42.4]]]]}},{"type":"Feature","properties":{"n":"South Korea"},"geometry":{"type":"MultiPolygon","coordinates":[[[[126.17,37.75],[126.24,37.84],[126.68,37.8],[127.07,38.26],[127.78,38.3],[128.21,38.37],[128.35,38.61],[129.21,37.43],[129.46,36.78],[129.47,35.63],[129.09,35.08],[128.19,34.89],[127.39,34.48],[126.49,34.39],[126.37,34.93],[126.56,35.68],[126.12,36.73],[126.86,36.89],[126.17,37.75]]]]}},{"type":"Feature","properties":{"n":"Mongolia"},"geometry":{"type":"MultiPolygon","coordinates":[[[[87.75,49.3],[88.81,49.47],[90.71,50.33],[92.23,50.8],[93.1,50.5],[94.15,50.48],[94.82,50.01],[95.81,49.98],[97.26,49.73],[98.23,50.42],[97.83,51.01],[98.86,52.05],[99.98,51.63],[100.89,51.52],[102.07,51.26],[102.26,50.51],[103.68,50.09],[104.62,50.28],[105.89,50.41],[106.89,50.27],[107.87,49.79],[108.48,49.28],[109.4,49.29],[110.66,49.13],[111.58,49.38],[112.9,49.54],[114.36,50.25],[114.96,50.14],[115.49,49.81],[116.68,49.89],[116.19,49.13],[115.49,48.14],[115.74,47.73],[116.31,47.85],[117.3,47.7],[118.06,48.07],[118.87,47.75],[119.77,47.05],[119.66,46.69],[118.87,46.81],[117.42,46.67],[116.72,46.39],[115.99,45.73],[114.46,45.34],[113.46,44.81],[112.44,45.01],[111.87,45.1],[111.35,44.46],[111.67,44.07],[111.83,43.74],[111.13,43.41],[110.41,42.87],[109.24,42.52],[107.74,42.48],[106.13,42.13],[104.96,41.6],[104.52,41.91],[103.31,41.91],[101.83,42.51],[100.85,42.66],[99.52,42.52],[97.45,42.75],[96.35,42.73],[95.76,43.32],[95.31,44.24],[94.69,44.35],[93.48,44.98],[92.13,45.12],[90.95,45.29],[90.59,45.72],[90.97,46.89],[90.28,47.69],[88.85,48.07],[88.01,48.6],[87.75,49.3]]]]}},{"type":"Feature","properties":{"n":"India"},"geometry":{"type":"MultiPolygon","coordinates":[[[[97.33,28.26],[97.4,27.88],[97.05,27.7],[97.13,27.08],[96.42,27.26],[95.12,26.57],[95.16,26],[94.6,25.16],[94.55,24.68],[94.11,23.85],[93.33,24.08],[93.29,23.04],[93.06,22.7],[93.17,22.28],[92.67,22.04],[92.15,23.63],[91.87,23.62],[91.71,22.99],[91.16,23.5],[91.47,24.07],[91.92,24.13],[92.38,24.98],[91.8,25.15],[90.87,25.13],[89.92,25.27],[89.83,25.97],[89.36,26.01],[88.56,26.45],[88.21,25.77],[88.93,25.24],[88.31,24.87],[88.08,24.5],[88.7,24.23],[88.53,23.63],[88.88,22.88],[89.03,22.06],[88.89,21.69],[88.21,21.7],[86.98,21.5],[87.03,20.74],[86.5,20.15],[85.06,19.48],[83.94,18.3],[83.19,17.67],[82.19,17.02],[82.19,16.56],[81.69,16.31],[80.79,15.95],[80.32,15.9],[80.03,15.14],[80.23,13.84],[80.29,13.01],[79.86,12.06],[79.86,10.36],[79.34,10.31],[78.89,9.55],[79.19,9.22],[78.28,8.93],[77.94,8.25],[77.54,7.97],[76.59,8.9],[76.13,10.3],[75.75,11.31],[75.4,11.78],[74.86,12.74],[74.62,13.99],[74.44,14.62],[73.53,15.99],[73.12,17.93],[72.82,19.21],[72.82,20.42],[72.63,21.36],[71.18,20.76],[70.47,20.88],[69.16,22.09],[69.64,22.45],[69.35,22.84],[68.18,23.69],[68.84,24.36],[71.04,24.36],[70.84,25.22],[70.28,25.72],[70.17,26.49],[69.51,26.94],[70.62,27.99],[71.78,27.91],[72.82,28.96],[73.45,29.98],[74.42,30.98],[74.41,31.69],[75.26,32.27],[74.45,32.76],[74.1,33.44],[73.75,34.32],[74.24,34.75],[75.76,34.5],[76.87,34.65],[77.84,35.49],[78.91,34.32],[78.81,33.51],[79.21,32.99],[79.18,32.48],[78.46,32.62],[78.74,31.52],[79.72,30.88],[81.11,30.18],[80.48,29.73],[80.09,28.79],[81.06,28.42],[82,27.93],[83.3,27.36],[84.68,27.23],[85.25,26.73],[86.02,26.63],[87.23,26.4],[88.06,26.41],[88.17,26.81],[88.04,27.45],[88.12,27.88],[88.73,28.09],[88.81,27.3],[88.84,27.1],[89.74,26.72],[90.37,26.88],[91.22,26.81],[92.03,26.84],[92.1,27.45],[91.7,27.77],[92.5,27.9],[93.41,28.64],[94.57,29.28],[95.4,29.03],[96.12,29.45],[96.59,28.83],[96.25,28.41],[97.33,28.26]]]]}},{"type":"Feature","properties":{"n":"Bangladesh"},"geometry":{"type":"MultiPolygon","coordinates":[[[[92.67,22.04],[92.65,21.32],[92.3,21.48],[92.37,20.67],[92.08,21.19],[92.03,21.7],[91.83,22.18],[91.42,22.77],[90.5,22.81],[90.59,22.39],[90.27,21.84],[89.85,22.04],[89.7,21.86],[89.42,21.97],[89.03,22.06],[88.88,22.88],[88.53,23.63],[88.7,24.23],[88.08,24.5],[88.31,24.87],[88.93,25.24],[88.21,25.77],[88.56,26.45],[89.36,26.01],[89.83,25.97],[89.92,25.27],[90.87,25.13],[91.8,25.15],[92.38,24.98],[91.92,24.13],[91.47,24.07],[91.16,23.5],[91.71,22.99],[91.87,23.62],[92.15,23.63],[92.67,22.04]]]]}},{"type":"Feature","properties":{"n":"Bhutan"},"geometry":{"type":"MultiPolygon","coordinates":[[[[91.7,27.77],[92.1,27.45],[92.03,26.84],[91.22,26.81],[90.37,26.88],[89.74,26.72],[88.84,27.1],[88.81,27.3],[89.48,28.04],[90.02,28.3],[90.73,28.06],[91.26,28.04],[91.7,27.77]]]]}},{"type":"Feature","properties":{"n":"Nepal"},"geometry":{"type":"MultiPolygon","coordinates":[[[[88.12,27.88],[88.04,27.45],[88.17,26.81],[88.06,26.41],[87.23,26.4],[86.02,26.63],[85.25,26.73],[84.68,27.23],[83.3,27.36],[82,27.93],[81.06,28.42],[80.09,28.79],[80.48,29.73],[81.11,30.18],[81.53,30.42],[82.33,30.12],[83.34,29.46],[83.9,29.32],[84.23,28.84],[85.01,28.64],[85.82,28.2],[86.95,27.97],[88.12,27.88]]]]}},{"type":"Feature","properties":{"n":"Pakistan"},"geometry":{"type":"MultiPolygon","coordinates":[[[[77.84,35.49],[76.87,34.65],[75.76,34.5],[74.24,34.75],[73.75,34.32],[74.1,33.44],[74.45,32.76],[75.26,32.27],[74.41,31.69],[74.42,30.98],[73.45,29.98],[72.82,28.96],[71.78,27.91],[70.62,27.99],[69.51,26.94],[70.17,26.49],[70.28,25.72],[70.84,25.22],[71.04,24.36],[68.84,24.36],[68.18,23.69],[67.44,23.94],[67.15,24.66],[66.37,25.43],[64.53,25.24],[62.91,25.22],[61.5,25.08],[61.87,26.24],[63.32,26.76],[63.23,27.22],[62.76,27.38],[62.73,28.26],[61.77,28.7],[61.37,29.3],[60.87,29.83],[62.55,29.32],[63.55,29.47],[64.15,29.34],[64.35,29.56],[65.05,29.47],[66.35,29.89],[66.38,30.74],[66.94,31.3],[67.68,31.3],[67.79,31.58],[68.56,31.71],[68.93,31.62],[69.32,31.9],[69.26,32.5],[69.69,33.11],[70.32,33.36],[69.93,34.02],[70.88,33.99],[71.16,34.35],[71.12,34.73],[71.61,35.15],[71.5,35.65],[71.26,36.07],[71.85,36.51],[72.92,36.72],[74.07,36.84],[74.58,37.02],[75.16,37.13],[75.9,36.67],[76.19,35.9],[77.84,35.49]]]]}},{"type":"Feature","properties":{"n":"Afghanistan"},"geometry":{"type":"MultiPolygon","coordinates":[[[[66.52,37.36],[67.08,37.36],[67.83,37.14],[68.14,37.02],[68.86,37.34],[69.2,37.15],[69.52,37.61],[70.12,37.59],[70.27,37.74],[70.38,38.14],[70.81,38.49],[71.35,38.26],[71.24,37.95],[71.54,37.91],[71.45,37.07],[71.84,36.74],[72.19,36.95],[72.64,37.05],[73.26,37.5],[73.95,37.42],[74.98,37.42],[75.16,37.13],[74.58,37.02],[74.07,36.84],[72.92,36.72],[71.85,36.51],[71.26,36.07],[71.5,35.65],[71.61,35.15],[71.12,34.73],[71.16,34.35],[70.88,33.99],[69.93,34.02],[70.32,33.36],[69.69,33.11],[69.26,32.5],[69.32,31.9],[68.93,31.62],[68.56,31.71],[67.79,31.58],[67.68,31.3],[66.94,31.3],[66.38,30.74],[66.35,29.89],[65.05,29.47],[64.35,29.56],[64.15,29.34],[63.55,29.47],[62.55,29.32],[60.87,29.83],[61.78,30.74],[61.7,31.38],[60.94,31.55],[60.86,32.18],[60.54,32.98],[60.96,33.53],[60.53,33.68],[60.8,34.4],[61.21,35.65],[62.23,35.27],[62.98,35.4],[63.19,35.86],[63.98,36.01],[64.55,36.31],[64.75,37.11],[65.59,37.31],[65.75,37.66],[66.22,37.39],[66.52,37.36]]]]}},{"type":"Feature","properties":{"n":"Tajikistan"},"geometry":{"type":"MultiPolygon","coordinates":[[[[67.83,37.14],[68.39,38.16],[68.18,38.9],[67.44,39.14],[67.7,39.58],[68.54,39.53],[69.01,40.09],[69.33,40.73],[70.67,40.96],[70.46,40.5],[70.6,40.22],[71.01,40.24],[70.65,39.94],[69.56,40.1],[69.46,39.53],[70.55,39.6],[71.78,39.28],[73.68,39.43],[73.93,38.51],[74.26,38.61],[74.86,38.38],[74.83,37.99],[74.98,37.42],[73.95,37.42],[73.26,37.5],[72.64,37.05],[72.19,36.95],[71.84,36.74],[71.45,37.07],[71.54,37.91],[71.24,37.95],[71.35,38.26],[70.81,38.49],[70.38,38.14],[70.27,37.74],[70.12,37.59],[69.52,37.61],[69.2,37.15],[68.86,37.34],[68.14,37.02],[67.83,37.14]]]]}},{"type":"Feature","properties":{"n":"Kyrgyzstan"},"geometry":{"type":"MultiPolygon","coordinates":[[[[70.96,42.27],[71.19,42.7],[71.84,42.85],[73.49,42.5],[73.65,43.09],[74.21,43.3],[75.64,42.88],[76,42.99],[77.66,42.96],[79.14,42.86],[79.64,42.5],[80.26,42.35],[80.12,42.12],[78.54,41.58],[78.19,41.19],[76.9,41.07],[76.53,40.43],[75.47,40.56],[74.78,40.37],[73.82,39.89],[73.96,39.66],[73.68,39.43],[71.78,39.28],[70.55,39.6],[69.46,39.53],[69.56,40.1],[70.65,39.94],[71.01,40.24],[71.77,40.15],[73.06,40.87],[71.87,41.39],[71.16,41.14],[70.42,41.52],[71.26,42.17],[70.96,42.27]]]]}},{"type":"Feature","properties":{"n":"Turkmenistan"},"geometry":{"type":"MultiPolygon","coordinates":[[[[52.5,41.78],[52.94,42.12],[54.08,42.32],[54.76,42.04],[55.46,41.26],[55.97,41.31],[57.1,41.32],[56.93,41.83],[57.79,42.17],[58.63,42.75],[59.98,42.22],[60.08,41.43],[60.47,41.22],[61.55,41.27],[61.88,41.08],[62.37,40.05],[63.52,39.36],[64.17,38.89],[65.22,38.4],[66.55,37.97],[66.52,37.36],[66.22,37.39],[65.75,37.66],[65.59,37.31],[64.75,37.11],[64.55,36.31],[63.98,36.01],[63.19,35.86],[62.98,35.4],[62.23,35.27],[61.21,35.65],[61.12,36.49],[60.38,36.53],[59.23,37.41],[58.44,37.52],[57.33,38.03],[56.62,38.12],[56.18,37.94],[55.51,37.96],[54.8,37.39],[53.92,37.2],[53.74,37.91],[53.88,38.95],[53.1,39.29],[53.36,39.98],[52.69,40.03],[52.92,40.88],[53.86,40.63],[54.74,40.95],[54.01,41.55],[53.72,42.12],[52.92,41.87],[52.81,41.14],[52.5,41.78]]]]}},{"type":"Feature","properties":{"n":"Iran"},"geometry":{"type":"MultiPolygon","coordinates":[[[[48.57,29.93],[48.01,30.45],[48,30.99],[47.69,30.98],[47.85,31.71],[47.33,32.47],[46.11,33.02],[45.42,33.97],[45.65,34.75],[46.15,35.09],[46.08,35.68],[45.42,35.98],[44.77,37.17],[44.23,37.97],[44.42,38.28],[44.11,39.43],[44.79,39.71],[44.95,39.34],[45.46,38.87],[46.14,38.74],[46.51,38.77],[47.69,39.51],[48.06,39.58],[48.36,39.29],[48.01,38.79],[48.63,38.27],[48.88,38.32],[49.2,37.58],[50.15,37.37],[50.84,36.87],[52.26,36.7],[53.83,36.97],[53.92,37.2],[54.8,37.39],[55.51,37.96],[56.18,37.94],[56.62,38.12],[57.33,38.03],[58.44,37.52],[59.23,37.41],[60.38,36.53],[61.12,36.49],[61.21,35.65],[60.8,34.4],[60.53,33.68],[60.96,33.53],[60.54,32.98],[60.86,32.18],[60.94,31.55],[61.7,31.38],[61.78,30.74],[60.87,29.83],[61.37,29.3],[61.77,28.7],[62.73,28.26],[62.76,27.38],[63.23,27.22],[63.32,26.76],[61.87,26.24],[61.5,25.08],[59.62,25.38],[58.53,25.61],[57.4,25.74],[56.97,26.97],[56.49,27.14],[55.72,26.96],[54.72,26.48],[53.49,26.81],[52.48,27.58],[51.52,27.87],[50.85,28.81],[50.12,30.15],[49.58,29.99],[48.94,30.32],[48.57,29.93]]]]}},{"type":"Feature","properties":{"n":"Armenia"},"geometry":{"type":"MultiPolygon","coordinates":[[[[46.51,38.77],[46.14,38.74],[45.74,39.32],[45.74,39.47],[45.3,39.47],[45,39.74],[44.79,39.71],[44.4,40.01],[43.66,40.25],[43.75,40.74],[43.58,41.09],[44.97,41.25],[45.18,40.99],[45.56,40.81],[45.36,40.56],[45.89,40.22],[45.61,39.9],[46.03,39.63],[46.48,39.46],[46.51,38.77]]]]}},{"type":"Feature","properties":{"n":"Turkey"},"geometry":{"type":"MultiPolygon","coordinates":[[[[44.77,37.17],[44.29,37],[43.94,37.26],[42.78,37.39],[42.35,37.23],[41.21,37.07],[40.67,37.09],[39.52,36.72],[38.7,36.71],[38.17,36.9],[37.07,36.62],[36.74,36.82],[36.69,36.26],[36.42,36.04],[36.15,35.82],[35.78,36.27],[36.16,36.65],[35.55,36.57],[34.71,36.8],[34.03,36.22],[32.51,36.11],[31.7,36.64],[30.62,36.68],[30.39,36.26],[29.7,36.14],[28.73,36.68],[27.64,36.66],[27.05,37.65],[26.32,38.21],[26.8,38.99],[26.17,39.46],[27.28,40.42],[28.82,40.46],[29.24,41.22],[31.15,41.09],[32.35,41.74],[33.51,42.02],[35.17,42.04],[36.91,41.34],[38.35,40.95],[39.51,41.1],[40.37,41.01],[41.55,41.54],[42.62,41.58],[43.58,41.09],[43.75,40.74],[43.66,40.25],[44.4,40.01],[44.79,39.71],[44.11,39.43],[44.42,38.28],[44.23,37.97],[44.77,37.17]]]]}},{"type":"Feature","properties":{"n":"Sri Lanka"},"geometry":{"type":"MultiPolygon","coordinates":[[[[81.79,7.52],[81.64,6.48],[81.22,6.2],[80.35,5.97],[79.87,6.76],[79.7,8.2],[80.15,9.82],[80.84,9.27],[81.3,8.56],[81.79,7.52]]]]}},{"type":"Feature","properties":{"n":"China"},"geometry":{"type":"MultiPolygon","coordinates":[[[[109.48,18.2],[108.66,18.51],[108.63,19.37],[109.12,19.82],[110.21,20.1],[110.79,20.08],[111.01,19.7],[110.57,19.26],[110.34,18.68],[109.48,18.2]]],[[[80.26,42.35],[80.18,42.92],[80.87,43.18],[79.97,44.92],[81.95,45.32],[82.46,45.54],[83.18,47.33],[85.16,47],[85.72,47.45],[85.77,48.46],[86.6,48.55],[87.36,49.21],[87.75,49.3],[88.01,48.6],[88.85,48.07],[90.28,47.69],[90.97,46.89],[90.59,45.72],[90.95,45.29],[92.13,45.12],[93.48,44.98],[94.69,44.35],[95.31,44.24],[95.76,43.32],[96.35,42.73],[97.45,42.75],[99.52,42.52],[100.85,42.66],[101.83,42.51],[103.31,41.91],[104.52,41.91],[104.96,41.6],[106.13,42.13],[107.74,42.48],[109.24,42.52],[110.41,42.87],[111.13,43.41],[111.83,43.74],[111.67,44.07],[111.35,44.46],[111.87,45.1],[112.44,45.01],[113.46,44.81],[114.46,45.34],[115.99,45.73],[116.72,46.39],[117.42,46.67],[118.87,46.81],[119.66,46.69],[119.77,47.05],[118.87,47.75],[118.06,48.07],[117.3,47.7],[116.31,47.85],[115.74,47.73],[115.49,48.14],[116.19,49.13],[116.68,49.89],[117.88,49.51],[119.29,50.14],[119.28,50.58],[120.18,51.64],[120.74,51.96],[120.73,52.52],[120.18,52.75],[121,53.25],[122.25,53.43],[123.57,53.46],[125.07,53.16],[125.95,52.79],[126.56,51.78],[126.94,51.35],[127.29,50.74],[127.66,49.76],[129.4,49.44],[130.58,48.73],[130.99,47.79],[132.51,47.79],[133.37,48.18],[135.03,48.48],[134.5,47.58],[134.11,47.21],[133.77,46.12],[133.1,45.14],[131.88,45.32],[131.03,44.97],[131.29,44.11],[131.14,42.93],[130.63,42.9],[130.64,42.4],[129.99,42.99],[129.6,42.42],[128.05,41.99],[128.21,41.47],[127.34,41.5],[126.87,41.82],[126.18,41.11],[125.08,40.57],[124.27,39.93],[122.87,39.64],[122.13,39.17],[121.05,38.9],[121.59,39.36],[121.38,39.75],[122.17,40.42],[121.64,40.95],[120.77,40.59],[119.64,39.9],[119.02,39.25],[118.04,39.2],[117.53,38.74],[118.06,38.06],[118.88,37.9],[118.91,37.45],[119.7,37.16],[120.82,37.87],[121.71,37.48],[122.36,37.45],[122.52,36.93],[121.1,36.65],[120.64,36.11],[119.66,35.61],[119.15,34.91],[120.23,34.36],[120.62,33.38],[121.23,32.46],[121.91,31.69],[121.89,30.95],[121.26,30.68],[121.5,30.14],[122.09,29.83],[121.94,29.02],[121.68,28.23],[121.13,28.14],[120.4,27.05],[119.59,25.74],[118.66,24.55],[117.28,23.62],[115.89,22.78],[114.76,22.67],[114.15,22.22],[113.81,22.55],[113.24,22.05],[111.84,21.55],[110.79,21.4],[110.44,20.34],[109.89,20.28],[109.63,21.01],[109.86,21.4],[108.52,21.72],[108.05,21.55],[107.04,21.81],[106.57,22.22],[106.73,22.79],[105.81,22.98],[105.33,23.35],[104.48,22.82],[103.5,22.7],[102.71,22.71],[102.17,22.46],[101.65,22.32],[101.8,21.17],[101.27,21.2],[101.18,21.44],[101.15,21.85],[100.42,21.56],[99.98,21.74],[99.24,22.12],[99.53,22.95],[98.9,23.14],[98.66,24.06],[97.6,23.9],[97.72,25.08],[98.67,25.92],[98.71,26.74],[98.68,27.51],[98.25,27.75],[97.91,28.34],[97.33,28.26],[96.25,28.41],[96.59,28.83],[96.12,29.45],[95.4,29.03],[94.57,29.28],[93.41,28.64],[92.5,27.9],[91.7,27.77],[91.26,28.04],[90.73,28.06],[90.02,28.3],[89.48,28.04],[88.81,27.3],[88.73,28.09],[88.12,27.88],[86.95,27.97],[85.82,28.2],[85.01,28.64],[84.23,28.84],[83.9,29.32],[83.34,29.46],[82.33,30.12],[81.53,30.42],[81.11,30.18],[79.72,30.88],[78.74,31.52],[78.46,32.62],[79.18,32.48],[79.21,32.99],[78.81,33.51],[78.91,34.32],[77.84,35.49],[76.19,35.9],[75.9,36.67],[75.16,37.13],[74.98,37.42],[74.83,37.99],[74.86,38.38],[74.26,38.61],[73.93,38.51],[73.68,39.43],[73.96,39.66],[73.82,39.89],[74.78,40.37],[75.47,40.56],[76.53,40.43],[76.9,41.07],[78.19,41.19],[78.54,41.58],[80.12,42.12],[80.26,42.35]]]]}},{"type":"Feature","properties":{"n":"Taiwan"},"geometry":{"type":"MultiPolygon","coordinates":[[[[121.78,24.39],[121.18,22.79],[120.75,21.97],[120.22,22.81],[120.11,23.56],[120.69,24.54],[121.5,25.3],[121.95,25],[121.78,24.39]]]]}},{"type":"Feature","properties":{"n":"Azerbaijan"},"geometry":{"type":"MultiPolygon","coordinates":[[[[46.4,41.86],[46.69,41.83],[47.37,41.22],[47.82,41.15],[47.99,41.41],[48.58,41.81],[49.11,41.28],[49.62,40.57],[50.08,40.53],[50.39,40.26],[49.57,40.18],[49.4,39.4],[49.22,39.05],[48.86,38.82],[48.88,38.32],[48.63,38.27],[48.01,38.79],[48.36,39.29],[48.06,39.58],[47.69,39.51],[46.51,38.77],[46.48,39.46],[46.03,39.63],[45.61,39.9],[45.89,40.22],[45.36,40.56],[45.56,40.81],[45.18,40.99],[44.97,41.25],[45.22,41.41],[45.96,41.12],[46.5,41.06],[46.64,41.18],[46.15,41.72],[46.4,41.86]]],[[[46.14,38.74],[45.46,38.87],[44.95,39.34],[44.79,39.71],[45,39.74],[45.3,39.47],[45.74,39.47],[45.74,39.32],[46.14,38.74]]]]}},{"type":"Feature","properties":{"n":"Georgia"},"geometry":{"type":"MultiPolygon","coordinates":[[[[39.96,43.43],[40.08,43.55],[40.92,43.38],[42.39,43.22],[43.76,42.74],[43.93,42.55],[44.54,42.71],[45.47,42.5],[45.78,42.09],[46.4,41.86],[46.15,41.72],[46.64,41.18],[46.5,41.06],[45.96,41.12],[45.22,41.41],[44.97,41.25],[43.58,41.09],[42.62,41.58],[41.55,41.54],[41.7,41.96],[41.45,42.65],[40.88,43.01],[40.32,43.13],[39.96,43.43]]]]}},{"type":"Feature","properties":{"n":"Philippines"},"geometry":{"type":"MultiPolygon","coordinates":[[[[120.83,12.7],[120.32,13.47],[121.18,13.43],[121.53,13.07],[121.26,12.21],[120.83,12.7]]],[[[122.59,9.98],[122.84,10.26],[122.95,10.88],[123.5,10.94],[123.34,10.27],[124.08,11.23],[123.98,10.28],[123.62,9.95],[123.31,9.32],[123,9.02],[122.38,9.71],[122.59,9.98]]],[[[126.38,8.41],[126.48,7.75],[126.54,7.19],[126.2,6.27],[125.83,7.29],[125.36,6.79],[125.68,6.05],[125.4,5.58],[124.22,6.16],[123.94,6.89],[124.24,7.36],[123.61,7.83],[123.3,7.42],[122.83,7.46],[122.09,6.9],[121.92,7.19],[122.31,8.03],[122.94,8.32],[123.49,8.69],[123.84,8.24],[124.6,8.51],[124.76,8.96],[125.47,8.99],[125.41,9.76],[126.22,9.29],[126.31,8.78],[126.38,8.41]]],[[[118.5,9.32],[117.17,8.37],[117.66,9.07],[118.39,9.68],[118.99,10.38],[119.51,11.37],[119.69,10.55],[119.03,10],[118.5,9.32]]],[[[122.34,18.22],[122.17,17.81],[122.52,17.09],[122.25,16.26],[121.66,15.93],[121.51,15.12],[121.73,14.33],[122.26,14.22],[122.7,14.34],[123.95,13.78],[123.86,13.24],[124.18,13],[124.08,12.54],[123.3,13.03],[122.93,13.55],[122.67,13.19],[122.03,13.78],[121.13,13.64],[120.63,13.86],[120.68,14.27],[120.99,14.53],[120.69,14.76],[120.56,14.4],[120.07,14.97],[119.92,15.41],[119.88,16.36],[120.29,16.03],[120.39,17.6],[120.72,18.51],[121.32,18.5],[121.94,18.22],[122.25,18.48],[122.34,18.22]]],[[[122.04,11.42],[121.88,11.89],[122.48,11.58],[123.12,11.58],[123.1,11.17],[122.64,10.74],[122,10.44],[121.97,10.91],[122.04,11.42]]],[[[125.5,12.16],[125.78,11.05],[125.01,11.31],[125.03,10.98],[125.28,10.36],[124.8,10.13],[124.76,10.84],[124.46,10.89],[124.3,11.5],[124.89,11.42],[124.88,11.79],[124.27,12.56],[125.23,12.54],[125.5,12.16]]]]}},{"type":"Feature","properties":{"n":"Malaysia"},"geometry":{"type":"MultiPolygon","coordinates":[[[[100.09,6.46],[100.26,6.64],[101.08,6.2],[101.15,5.69],[101.81,5.81],[102.14,6.22],[102.37,6.13],[102.96,5.52],[103.38,4.86],[103.44,4.18],[103.33,3.73],[103.43,3.38],[103.5,2.79],[103.85,2.52],[104.25,1.63],[104.23,1.29],[103.52,1.23],[102.57,1.97],[101.39,2.76],[101.27,3.27],[100.7,3.94],[100.56,4.77],[100.2,5.31],[100.31,6.04],[100.09,6.46]]],[[[117.88,4.14],[117.02,4.31],[115.87,4.31],[115.52,3.17],[115.13,2.82],[114.62,1.43],[113.81,1.22],[112.86,1.5],[112.38,1.41],[111.8,0.9],[111.16,0.98],[110.51,0.77],[109.83,1.34],[109.66,2.01],[110.4,1.66],[111.17,1.85],[111.37,2.7],[111.8,2.89],[113,3.1],[113.71,3.89],[114.2,4.53],[114.66,4.01],[114.87,4.35],[115.35,4.32],[115.41,4.96],[115.45,5.45],[116.22,6.14],[116.73,6.92],[117.13,6.93],[117.64,6.42],[117.69,5.99],[118.35,5.71],[119.18,5.41],[119.11,5.02],[118.44,4.97],[118.62,4.48],[117.88,4.14]]]]}},{"type":"Feature","properties":{"n":"Brunei"},"geometry":{"type":"MultiPolygon","coordinates":[[[[115.45,5.45],[115.41,4.96],[115.35,4.32],[114.87,4.35],[114.66,4.01],[114.2,4.53],[114.6,4.9],[115.45,5.45]]]]}},{"type":"Feature","properties":{"n":"Eritrea"},"geometry":{"type":"MultiPolygon","coordinates":[[[[36.43,14.42],[36.32,14.82],[36.75,16.29],[36.85,16.96],[37.17,17.26],[37.9,17.43],[38.41,18],[38.99,16.84],[39.27,15.92],[39.81,15.44],[41.18,14.49],[41.73,13.92],[42.28,13.34],[42.59,13],[43.08,12.7],[42.78,12.46],[42.35,12.54],[42.01,12.87],[41.6,13.45],[41.16,13.77],[40.9,14.12],[40.03,14.52],[39.34,14.53],[39.1,14.74],[38.51,14.51],[37.91,14.96],[37.59,14.21],[36.43,14.42]]]]}},{"type":"Feature","properties":{"n":"Japan"},"geometry":{"type":"MultiPolygon","coordinates":[[[[141.88,39.18],[140.96,38.17],[140.98,37.14],[140.6,36.34],[140.77,35.84],[140.25,35.14],[138.98,34.67],[137.22,34.61],[135.79,33.46],[135.12,33.85],[135.08,34.6],[133.34,34.38],[132.16,33.9],[130.99,33.89],[132,33.15],[131.33,31.45],[130.69,31.03],[130.2,31.42],[130.45,32.32],[129.81,32.61],[129.41,33.3],[130.35,33.6],[130.88,34.23],[131.88,34.75],[132.62,35.43],[134.61,35.73],[135.68,35.53],[136.72,37.3],[137.39,36.83],[138.86,37.83],[139.43,38.22],[140.05,39.44],[139.88,40.56],[140.31,41.2],[141.37,41.38],[141.91,39.99],[141.88,39.18]]],[[[144.61,43.96],[145.32,44.38],[145.54,43.26],[144.06,42.99],[143.18,42],[141.61,42.68],[141.07,41.58],[139.96,41.57],[139.82,42.56],[140.31,43.33],[141.38,43.39],[141.67,44.77],[141.97,45.55],[143.14,44.51],[143.91,44.17],[144.61,43.96]]],[[[132.37,33.46],[132.92,34.06],[133.49,33.94],[133.9,34.36],[134.64,34.15],[134.77,33.81],[134.2,33.2],[133.79,33.52],[133.28,33.29],[133.01,32.7],[132.36,32.99],[132.37,33.46]]]]}},{"type":"Feature","properties":{"n":"Yemen"},"geometry":{"type":"MultiPolygon","coordinates":[[[[52,19],[52.78,17.35],[53.11,16.65],[52.39,16.38],[52.19,15.94],[52.17,15.6],[51.17,15.18],[49.57,14.71],[48.68,14],[48.24,13.95],[47.94,14.01],[47.35,13.59],[46.72,13.4],[45.88,13.35],[45.63,13.29],[45.41,13.03],[45.14,12.95],[44.99,12.7],[44.49,12.72],[44.18,12.59],[43.48,12.64],[43.22,13.22],[43.25,13.77],[43.09,14.06],[42.89,14.8],[42.6,15.21],[42.81,15.26],[42.7,15.72],[42.82,15.91],[42.78,16.35],[43.22,16.67],[43.12,17.09],[43.38,17.58],[43.79,17.32],[44.06,17.41],[45.22,17.43],[45.4,17.33],[46.37,17.23],[46.75,17.28],[47,16.95],[47.47,17.12],[48.18,18.17],[49.12,18.62],[52,19]]]]}},{"type":"Feature","properties":{"n":"Saudi Arabia"},"geometry":{"type":"MultiPolygon","coordinates":[[[[34.96,29.36],[36.07,29.2],[36.5,29.51],[36.74,29.87],[37.5,30],[37.67,30.34],[38,30.51],[37,31.51],[39,32.01],[39.2,32.16],[40.4,31.89],[41.89,31.19],[44.71,29.18],[46.57,29.1],[47.46,29],[47.71,28.53],[48.42,28.55],[48.81,27.69],[49.3,27.46],[49.47,27.11],[50.15,26.69],[50.21,26.28],[50.11,25.94],[50.24,25.61],[50.53,25.33],[50.66,25],[50.81,24.75],[51.11,24.56],[51.39,24.63],[51.58,24.25],[51.62,24.01],[52,23],[55.01,22.5],[55.21,22.71],[55.67,22],[55,20],[52,19],[49.12,18.62],[48.18,18.17],[47.47,17.12],[47,16.95],[46.75,17.28],[46.37,17.23],[45.4,17.33],[45.22,17.43],[44.06,17.41],[43.79,17.32],[43.38,17.58],[43.12,17.09],[43.22,16.67],[42.78,16.35],[42.65,16.77],[42.35,17.08],[42.27,17.47],[41.75,17.83],[41.22,18.67],[40.94,19.49],[40.25,20.17],[39.8,20.34],[39.14,21.29],[39.02,21.99],[39.07,22.58],[38.49,23.69],[38.02,24.08],[37.48,24.29],[37.15,24.86],[37.21,25.08],[36.93,25.6],[36.64,25.83],[36.25,26.57],[35.64,27.38],[35.13,28.06],[34.63,28.06],[34.79,28.61],[34.83,28.96],[34.96,29.36]]]]}},{"type":"Feature","properties":{"n":"Ethiopia"},"geometry":{"type":"MultiPolygon","coordinates":[[[[47.79,8],[44.96,5],[43.66,4.96],[42.77,4.25],[42.13,4.23],[41.86,3.92],[41.17,3.92],[40.77,4.26],[39.85,3.84],[39.56,3.42],[38.89,3.5],[38.67,3.62],[38.44,3.59],[38.12,3.6],[36.86,4.45],[36.16,4.45],[35.82,4.78],[35.82,5.34],[35.3,5.51],[34.71,6.59],[34.25,6.83],[34.08,7.23],[33.57,7.71],[32.95,7.78],[33.29,8.35],[33.83,8.38],[33.97,8.68],[33.96,9.58],[34.26,10.63],[34.73,10.91],[34.83,11.32],[35.26,12.08],[35.86,12.58],[36.27,13.56],[36.43,14.42],[37.59,14.21],[37.91,14.96],[38.51,14.51],[39.1,14.74],[39.34,14.53],[40.03,14.52],[40.9,14.12],[41.16,13.77],[41.6,13.45],[42.01,12.87],[42.35,12.54],[42,12.1],[41.66,11.63],[41.74,11.36],[41.76,11.05],[42.31,11.03],[42.55,11.11],[42.78,10.93],[42.56,10.57],[42.93,10.02],[43.3,9.54],[43.68,9.18],[46.95,8],[47.79,8]]]]}},{"type":"Feature","properties":{"n":"Djibouti"},"geometry":{"type":"MultiPolygon","coordinates":[[[[42.35,12.54],[42.78,12.46],[43.08,12.7],[43.32,12.39],[43.29,11.97],[42.72,11.74],[43.15,11.46],[42.78,10.93],[42.55,11.11],[42.31,11.03],[41.76,11.05],[41.74,11.36],[41.66,11.63],[42,12.1],[42.35,12.54]]]]}},{"type":"Feature","properties":{"n":"Somaliland"},"geometry":{"type":"MultiPolygon","coordinates":[[[[48.95,11.41],[48.94,11.39],[48.94,10.98],[48.94,9.97],[48.94,9.45],[48.49,8.84],[47.79,8],[46.95,8],[43.68,9.18],[43.3,9.54],[42.93,10.02],[42.56,10.57],[42.78,10.93],[43.15,11.46],[43.47,11.28],[43.67,10.86],[44.12,10.45],[44.61,10.44],[45.56,10.7],[46.65,10.82],[47.53,11.13],[48.02,11.19],[48.38,11.38],[48.95,11.41]]]]}}]};</script>
+<script>
+(function(){
+  var P = {
+    tas:[41.2995,69.2401], hgh:[30.2295,120.4347],
+    yiwu:[29.3068,120.0744], pvg:[31.1443,121.8083], sha:[31.2304,121.4737]
+  };
+  var map = window.__map = L.map('map',{scrollWheelZoom:false,zoomControl:true}).setView([35,95],3);
+  var all = L.featureGroup().addTo(map);
+  var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'&copy; OpenStreetMap', maxZoom:19
+  }).addTo(map);
+
+  // подложка может не загрузиться (офлайн или ограничения площадки) —
+  // тогда убираем пустые плитки и оставляем схему маршрута
+  var bad = 0, ok = 0;
+  tiles.on('tileload', function(){ ok++; });
+  tiles.on('tileerror', function(){
+    bad++;
+    if(ok === 0 && bad >= 3){
+      tiles.remove();
+      document.getElementById('map').classList.add('noTiles');
+      drawLand();
+      setTimeout(function(){ map.invalidateSize(); go(cur); },60);
+      var el = document.getElementById('mapnote');
+      if(el) el.innerHTML = '<b>Подложка карты не загрузилась</b> — показаны контуры стран, зашитые в файл. '
+        + 'Так бывает без интернета и на площадках, которые блокируют внешние картинки. '
+        + 'Точки и расстояния на месте, масштаб и переключатели работают.';
+    }
+  });
+
+  // запасная подложка: контуры стран зашиты в файл, сеть не нужна
+  var landLayer = null;
+  function drawLand(){
+    if(landLayer || !window.__LAND) return;
+    map.createPane('land');
+    map.getPane('land').style.zIndex = 200;
+    landLayer = L.geoJSON(window.__LAND, {
+      pane:'land',
+      style: function(f){
+        var cn = f.properties.n === 'China';
+        return {color:'#94a3b8', weight:cn?1.1:.7, opacity:cn?.95:.6,
+                fillColor: cn ? '#bfdbfe' : '#e2e8f0',
+                fillOpacity: cn ? .55 : .45};
+      },
+      interactive:false
+    }).addTo(map);
+  }
+
+  function dot(latlng,color,size,label,html,opt){
+    opt = opt || {};
+    L.circleMarker(latlng,{radius:size,color:'#fff',weight:2,fillColor:color,fillOpacity:1})
+     .addTo(all)
+     .bindTooltip(label,{permanent:true,direction:opt.dir||'right',offset:opt.off||[8,0],
+                         className:'lbl'+(opt.big?' big':'')})
+     .bindPopup('<div class="pin">'+html+'</div>');
+  }
+  // перелёты
+  L.polyline([P.tas,P.hgh],{color:'#38bdf8',weight:3,dashArray:'8 6'}).addTo(all)
+    .bindPopup('<div class="pin"><b>HY503</b><br>6 дек · 12:50 → 22:00</div>');
+  L.polyline([P.pvg,P.tas],{color:'#a78bfa',weight:3,dashArray:'8 6'}).addTo(all)
+    .bindPopup('<div class="pin"><b>MU6037</b><br>12 дек · 13:25 → 18:30</div>');
+  // поезда
+  L.polyline([P.hgh,P.yiwu],{color:'#fbbf24',weight:4}).addTo(all)
+    .bindPopup('<div class="pin"><b>Трансфер на машине</b><br>HGH → Yiwu · ~2 ч · ночь 6 дек</div>');
+  L.polyline([P.yiwu,P.sha,P.pvg],{color:'#22c55e',weight:4}).addTo(all)
+    .bindPopup('<div class="pin"><b>Поезд + метро</b><br>Yiwu → Shanghai → PVG · ~1 ч 30 м + 1 ч</div>');
+
+  dot(P.tas,'#38bdf8',8,'Tashkent','<b>Tashkent (TAS)</b><br>вылет 6 дек · возврат 12 дек',{dir:'bottom',off:[0,8]});
+  dot(P.hgh,'#64748b',7,'Hangzhou','<b>Hangzhou (HGH)</b><br>6 дек · транзит, едем в Yiwu',{dir:'top',off:[0,-6]});
+  dot(P.yiwu,'#fb7185',11,'YIWU','<b>Yiwu</b><br>6–10 дек · главная точка<br>рынок Futian',{dir:'left',off:[-12,0],big:1});
+  dot(P.sha,'#a78bfa',7,'Shanghai','<b>Shanghai</b><br>10–12 дек',{dir:'bottom',off:[0,8]});
+  L.circleMarker(P.pvg,{radius:6,color:'#fff',weight:2,fillColor:'#a78bfa',fillOpacity:1})
+   .addTo(all).bindPopup('<div class="pin"><b>Pudong Airport (PVG) T1</b><br>12 дек · вылет 13:25</div>');
+
+  var views = {
+    all:  ['fit', null],
+    china:[[[28.6,119.3],[31.6,122.2]], null],
+    yiwu: [null,[P.yiwu,13]],
+    pvg:  [null,[P.pvg,12]]
+  };
+  var cur = 'all';
+  function go(k){
+    var v=views[k]; if(!v) return;
+    cur = k;
+    var narrow = map.getSize().x < 420;
+    var pad = narrow ? [16,16] : [26,26];
+    // подписи городов выходят за точку — на узком экране даём запас по краям
+    if(v[0]==='fit') map.fitBounds(all.getBounds(), narrow
+        ? {paddingTopLeft:[40,18], paddingBottomRight:[46,34]}
+        : {padding:[30,30]});
+    else if(v[0]) map.fitBounds(v[0],{padding:pad});
+    else map.setView(v[1][0],v[1][1]);
+  }
+  document.querySelectorAll('.mapbar button').forEach(function(b){
+    b.addEventListener('click',function(){ go(b.dataset.v); });
+  });
+  go('all');
+
+  // на узком экране и внутри iframe контейнер меняет ширину уже после
+  // инициализации — пересчитываем размер и снова подгоняем текущий вид
+  var rt = null;
+  window.__refitMap = function(){ refit(); };
+  function refit(){
+    clearTimeout(rt);
+    rt = setTimeout(function(){ map.invalidateSize(); go(cur); }, 60);
+  }
+  [150,400,900,1800].forEach(function(ms){ setTimeout(refit,ms); });
+  window.addEventListener('resize',refit);
+  window.addEventListener('orientationchange',refit);
+  if(window.ResizeObserver){
+    new ResizeObserver(refit).observe(document.getElementById('map'));
+  }
+})();
+</script>
+<script>
+/* ---------- аккордеон разделов: открыт один ---------- */
+(function(){
+  var host = document.querySelector('nav') && document.querySelector('nav').parentNode;
+  if(!host) return;
+  var heads = Array.prototype.slice.call(host.querySelectorAll(':scope > h2[id]'));
+  if(!heads.length) return;
+
+  // разговорник уже был свёрнут сам по себе — разворачиваем, чтобы не было вложенности
+  var inner = host.querySelector('details.fold');
+  if(inner){
+    var box = document.createElement('div');
+    box.className = 'card';
+    var sum = inner.querySelector('summary');
+    if(sum) sum.remove();
+    while(inner.firstChild) box.appendChild(inner.firstChild);
+    inner.parentNode.replaceChild(box, inner);
+  }
+
+  var secs = [];
+  heads.forEach(function(h){
+    var det = document.createElement('details');
+    det.className = 'sec';
+    det.dataset.for = h.id;
+    var sm = document.createElement('summary');
+    sm.textContent = h.textContent;
+    det.appendChild(sm);
+    var body = document.createElement('div');
+    body.className = 'secbody';
+    det.appendChild(body);
+    det.id = h.id;
+    h.parentNode.insertBefore(det, h);
+    h.remove();
+    var n = det.nextSibling;
+    while(n && !(n.nodeType === 1 && (n.tagName === 'H2' || n.tagName === 'FOOTER'))){
+      var next = n.nextSibling;
+      body.appendChild(n);
+      n = next;
+    }
+    secs.push(det);
+  });
+
+  function closeOthers(open){
+    secs.forEach(function(d){ if(d !== open) d.open = false; });
+  }
+  secs.forEach(function(d){
+    d.addEventListener('toggle', function(){
+      if(d.open){
+        closeOthers(d);
+        if(d.dataset.for === 'map-sec' && window.__refitMap) window.__refitMap();
+      } else if(window.speechSynthesis){
+        window.speechSynthesis.cancel();
+      }
+    });
+  });
+
+  function openFor(id){
+    var d = secs.filter(function(x){ return x.dataset.for === id; })[0];
+    if(!d) return null;
+    if(!d.open) d.open = true;
+    return d;
+  }
+  // при открытии страницы свёрнуто всё
+
+  // клик в меню раскрывает нужный раздел
+  document.querySelectorAll('nav a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', function(e){
+      var id = a.getAttribute('href').slice(1);
+      var d = openFor(id);
+      if(d){
+        e.preventDefault();
+        setTimeout(function(){ d.scrollIntoView({behavior:'smooth', block:'start'}); }, 30);
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
